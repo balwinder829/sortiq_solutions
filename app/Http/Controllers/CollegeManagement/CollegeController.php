@@ -255,103 +255,126 @@ class CollegeController extends Controller
 
         /* ================= ORDERING SECTION ================= */
 
-        // $orderCol = $request->input('order.0.column');
-        // $orderDir = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
-        $orderCol = $request->input('order.0.column');
-        $orderDir = $request->input('order.0.dir', 'asc');
+       
+/* ================= ORDERING SECTION ================= */
 
-        $orderable = [
-            0 => 'id',
-            1 => 'college_id',
-            2 => 'college_name',
-            3 => 'state',
-            4 => 'district',
-            5 => 'students_count',
-            6 => 'confirmation_students_count',
-            7 => 'certificate_students_count',
-            // 8 => 'dropout_students_count',
-            8 => 'college_type',
-            9 => 'offer_training',
-            10 => 'training_in_year'
-        ];
+// Get DataTable sorting column and direction
+$orderCol = $request->input('order.0.column');
+$orderDir = strtolower($request->input('order.0.dir', 'asc'));
 
-        $orderField = $orderable[$orderCol] ?? null;
+// Allow only asc or desc
+$orderDir = in_array($orderDir, ['asc', 'desc'])
+    ? $orderDir
+    : 'asc';
 
-        /*
-        |--------------------------------------------------------------------------
-        | ORDERING
-        |--------------------------------------------------------------------------
-        |
-        | Priority:
-        | 1. student_filter sorting
-        | 2. DataTable column sorting
-        | 3. Default latest updated
-        |
-        */
+// Column index mapping according to Blade table
+$orderable = [
+    1  => 'id',
+    2  => 'college_id',
+    3  => 'college_name',
+    4  => 'state',
+    5  => 'district',
+    6  => 'students_count',
+    7  => 'confirmation_students_count',
+    8  => 'certificate_students_count',
+    9  => 'college_type',
+    10 => 'offer_training',
+    11 => 'training_in_year',
+];
 
-        if (
-            $request->filled('student_filter') &&
-            in_array($request->student_filter, ['asc', 'desc'])
-        ) {
+$orderField = $orderable[$orderCol] ?? null;
 
-            // Student count sorting
-            $query->orderBy('students_count', $request->student_filter);
+/*
+|--------------------------------------------------------------------------
+| ORDERING PRIORITY
+|--------------------------------------------------------------------------
+| 1. DataTable column sorting
+| 2. Student count dropdown sorting
+| 3. Default latest updated
+|--------------------------------------------------------------------------
+*/
+// dd([
+//     'order_column'     => $orderCol,
+//     'order_direction'  => $orderDir,
+//     'order_field'      => $orderField,
+//     'student_filter'   => $request->student_filter,
+//     'request_order'    => $request->input('order'),
+//     'updated_at_sort'  => 'colleges.updated_at DESC',
+//     'sql'              => $query->toSql(),
+//     'bindings'         => $query->getBindings(),
+// ]);
+// if ($orderField) {
+if ($request->boolean('user_selected_sort') && $orderField) {
 
-        } elseif ($orderField) {
+    switch ($orderField) {
 
-            // DataTable column sorting
+        case 'id':
+        case 'college_id':
+            $query->orderBy('colleges.id', $orderDir);
+            break;
 
-            switch ($orderField) {
+        case 'college_name':
+            $query->orderByRaw(
+                'LOWER(colleges.college_name) ' . $orderDir
+            );
+            break;
 
-                case 'id':
-                    $query->orderBy('colleges.id', $orderDir);
-                    break;
+        case 'state':
+            $query->orderByRaw(
+                '(SELECT LOWER(states.name)
+                  FROM states
+                  WHERE states.id = colleges.state_id) ' . $orderDir
+            );
+            break;
 
-                case 'college_id':
-                    $query->orderBy('colleges.id', $orderDir);
-                    break;
+        case 'district':
+            $query->orderByRaw(
+                '(SELECT LOWER(districts.name)
+                  FROM districts
+                  WHERE districts.id = colleges.district_id) ' . $orderDir
+            );
+            break;
 
-                case 'college_name':
-                    $query->orderBy('colleges.college_name', $orderDir);
-                    break;
+        case 'students_count':
+            $query->orderBy('students_count', $orderDir);
+            break;
 
-                case 'students_count':
-                    $query->orderBy('students_count', $orderDir);
-                    break;
+        case 'confirmation_students_count':
+            $query->orderBy('confirmation_students_count', $orderDir);
+            break;
 
-                case 'state':
-                    $query->orderByRaw(
-                        '(SELECT name FROM states WHERE states.id = colleges.state_id) ' . $orderDir
-                    );
-                    break;
+        case 'certificate_students_count':
+            $query->orderBy('certificate_students_count', $orderDir);
+            break;
 
-                case 'district':
-                    $query->orderByRaw(
-                        '(SELECT name FROM districts WHERE districts.id = colleges.district_id) ' . $orderDir
-                    );
-                    break;
+        case 'college_type':
+            $query->orderBy('colleges.college_type', $orderDir);
+            break;
 
-                case 'college_type':
-                    $query->orderBy('colleges.college_type', $orderDir);
-                    break;
+        case 'offer_training':
+            $query->orderBy('colleges.offer_training', $orderDir);
+            break;
 
-                case 'offer_training':
-                    $query->orderBy('colleges.offer_training', $orderDir);
-                    break;
+        case 'training_in_year':
+            $query->orderBy('colleges.training_in_year', $orderDir);
+            break;
+    }
 
-                case 'training_in_year':
-                    $query->orderBy('colleges.training_in_year', $orderDir);
-                    break;
+} elseif (
+    $request->filled('student_filter') &&
+    in_array($request->student_filter, ['asc', 'desc'])
+) {
 
-                default:
-                    $query->latest('colleges.updated_at');
-            }
+    // Student count dropdown sorting
+    $query->orderBy('students_count', $request->student_filter);
 
-        } else {
+} else {
 
-            // DEFAULT ORDER
-            $query->latest('colleges.updated_at');
-        }
+    // Default sorting
+    // $query->latest('colleges.updated_at');
+    $query->orderBy('colleges.updated_at', 'desc');
+}
+
        
 
         $start = (int) $request->input('start', 0);

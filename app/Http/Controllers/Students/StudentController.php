@@ -3597,12 +3597,235 @@ public function bulkUpdate(Request $request)
     }
 
 
-    public function moveToIntern(Request $request)
+public function moveToIntern(Request $request)
+{
+    $validated = $request->validate([
+        'student_id' => ['nullable', 'integer', 'min:1'],
+        'ids'        => ['nullable'],
+        'mode'       => ['nullable', 'in:move,copy'],
+    ]);
+
+    $mode = $validated['mode'] ?? 'move';
+
+    $ids = [];
+
+    if (!empty($validated['student_id'])) {
+        $ids[] = (int) $validated['student_id'];
+    }
+
+    if ($request->filled('ids')) {
+        $submittedIds = $request->input('ids');
+
+        if (is_string($submittedIds)) {
+            $submittedIds = json_decode($submittedIds, true);
+        }
+
+        if (!is_array($submittedIds)) {
+            return back()->with('error', 'Invalid student selection.');
+        }
+
+        $ids = array_merge($ids, array_map('intval', $submittedIds));
+    }
+
+    $ids = array_values(array_unique(array_filter($ids)));
+
+    if (empty($ids) || count($ids) > 200) {
+        return back()->with('error', 'Select between 1 and 200 students.');
+    }
+
+    $successCount = 0;
+    $skipped = [];
+    $failed = [];
+
+    $destinationColumns = Schema::getColumnListing('intern_students');
+
+    if (!in_array('source_student_id', $destinationColumns, true)) {
+        return back()->with(
+            'error',
+            'The source_student_id column is missing from intern_students.'
+        );
+    }
+
+    foreach ($ids as $id) {
+
+        try {
+
+            $result = DB::transaction(function () use (
+                $id,
+                $mode,
+                $destinationColumns
+            ) {
+
+                $student = Student::where('id', $id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$student) {
+                    return [
+                        'status' => 'skipped',
+                        'message' => "Student ID {$id} not found."
+                    ];
+                }
+
+                // if ((bool) $student->moved_to_intern) {
+                //     return [
+                //         'status' => 'skipped',
+                //         'message' => "{$student->student_name} is already marked as Intern."
+                //     ];
+                // }
+
+                // $existingIntern = InternStudent::withTrashed()
+                //     ->where('source_student_id', $student->id)
+                //     ->lockForUpdate()
+                //     ->first();
+
+                $existingIntern = InternStudent::withTrashed()
+                    ->where('source_student_id', $student->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                // Skip only if the student was already moved.
+                // if ((bool) $student->moved_to_intern) {
+                //     return [
+                //         'status' => 'skipped',
+                //         'message' => "{$student->student_name} is already marked as Intern."
+                //     ];
+                // }
+                    // dd('here');
+                    // Skip only when moving an already-moved student.
+                // if ($mode === 'move' && (bool) $student->moved_to_intern) {
+                //     return [
+                //         'status' => 'skipped',
+                //         'message' => "{$student->student_name} is already marked as Intern."
+                //     ];
+                // }
+                
+
+                // COPY: Do not create a duplicate.
+                if ($existingIntern && $mode === 'copy') {
+                    return [
+                        'status' => 'skipped',
+                        'message' => "{$student->student_name} already exists in Intern Students."
+                    ];
+                }
+
+                // Use raw stored values rather than accessor-modified values.
+                $data = collect($student->getAttributes())
+                    ->except([
+                        'id',
+                        'deleted_at',
+                        'password',
+                        'plain_password',
+                        'remember_token',
+                        'last_login',
+                        'total_fees',
+                        'reg_fees',
+                        'paid_fees',
+                        'pending_fees',
+                        'next_due_date',
+                        'reg_due_amount',
+                        'due_date',
+                        'moved_to_intern',
+                    ])
+                    ->all();
+
+                $data = array_intersect_key(
+                    $data,
+                    array_flip($destinationColumns)
+                );
+
+                $data['source_student_id'] = $student->id;
+
+                if (in_array('updated_at', $destinationColumns, true)) {
+                    $data['updated_at'] = now();
+                }
+
+                if ($existingIntern) {
+
+                    // MOVE: Update the existing Intern Student record.
+                    unset($data['created_at']);
+
+                    if ($existingIntern->trashed()) {
+                        $existingIntern->restore();
+                    }
+
+                    $existingIntern->fill($data);
+                    $existingIntern->save();
+
+                } else {
+
+                    // Create a new Intern Student record.
+                    if (in_array('created_at', $destinationColumns, true)) {
+                        $data['created_at'] = now();
+                    }
+
+                    InternStudent::create($data);
+                }
+
+                // Only MOVE marks and deletes the original student.
+                if ($mode === 'move') {
+                    $student->moved_to_intern = true;
+                    $student->save();
+                    $student->delete();
+                }
+
+                return [
+                    'status' => 'success'
+                ];
+
+            });
+
+            if ($result['status'] === 'success') {
+                $successCount++;
+            } else {
+                $skipped[] = $result['message'];
+            }
+
+        } catch (Throwable $e) {
+
+            Log::error('Move student to intern failed.', [
+                'student_id' => $id,
+                'mode' => $mode,
+                'error' => $e->getMessage(),
+            ]);
+
+            $failed[] = "Student ID {$id}: Something went wrong.";
+        }
+    }
+
+    $action = $mode === 'copy' ? 'copied' : 'moved';
+
+    $response = back();
+
+    if ($successCount > 0) {
+        $response->with(
+            'success',
+            "{$successCount} student(s) {$action} successfully."
+        );
+    }
+
+    $messages = array_merge($skipped, $failed);
+
+    if (!empty($messages)) {
+        $response->with('error', implode(' ', $messages));
+    }
+
+    if ($successCount === 0 && empty($messages)) {
+        $response->with('error', 'No students were processed.');
+    }
+
+    return $response;
+}
+
+    public function moveToIntern_27nov(Request $request)
     {
         $validated = $request->validate([
             'student_id' => ['nullable', 'integer', 'min:1'],
             'ids'        => ['nullable'],
+            'mode'       => ['nullable', 'in:move,copy'],
         ]);
+
+        $mode = $validated['mode'] ?? 'move';
 
         // Support a single student or multiple selected students.
         $ids = [];
@@ -3632,7 +3855,7 @@ public function bulkUpdate(Request $request)
         }
 
         try {
-            $count = DB::transaction(function () use ($ids) {
+            $count = DB::transaction(function () use ($ids, $mode) {
                 $students = Student::whereIn('id', $ids)
                     ->lockForUpdate()
                     ->get();
@@ -3656,7 +3879,7 @@ public function bulkUpdate(Request $request)
                 foreach ($students as $student) {
                     if ((bool) $student->moved_to_intern) {
                         throw new \RuntimeException(
-                            "Student ID {$student->id} is already marked as moved."
+                            "{$student->student_name} is already marked as Intern."
                         );
                     }
 
@@ -3666,7 +3889,7 @@ public function bulkUpdate(Request $request)
 
                     if ($alreadyTransferred) {
                         throw new \RuntimeException(
-                            "Student ID {$student->id} already exists in Intern Students."
+                            "{$student->student_name} already exists in Intern Students."
                         );
                     }
 
@@ -3709,18 +3932,28 @@ public function bulkUpdate(Request $request)
                     InternStudent::create($data);
 
                     // Mark the original record and soft-delete it.
+                    // $student->moved_to_intern = true;
+                    // $student->save();
+                    // $student->delete();
+
+                    // Only mark and soft-delete the original record when moving.
                     $student->moved_to_intern = true;
                     $student->save();
-                    $student->delete();
+                    if ($mode === 'move') {
+                        
+                        $student->delete();
+                    }
                 }
 
                 return $students->count();
             });
 
-            return back()->with(
-                'success',
-                "{$count} student(s) moved to Intern Students successfully."
-            );
+            $message = $mode === 'copy'
+                ? "{$count} student(s) copied to Intern Students successfully."
+                : "{$count} student(s) moved to Intern Students successfully.";
+
+            return back()->with('success', $message);
+            
 
         } catch (Throwable $e) {
             Log::error('Move student to intern failed.', [

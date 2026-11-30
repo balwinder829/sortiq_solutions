@@ -982,6 +982,7 @@
     $(document).ready(function () {
 
         let selectedColleges = {};
+        let userSelectedSort = false;
 
 
         let table = $('#colleges-table').DataTable({
@@ -1036,6 +1037,7 @@
 
                     d.reference_by = $('#filter_reference_by').val();
 
+                    d.user_selected_sort = userSelectedSort;
                     // d.contact_person = $('#filter_contact_person').val();
 
                 }
@@ -1043,83 +1045,93 @@
             },
 
 
-            columns: [
+            
+        columns: [
 
-                {
-                    data: 0,
-                    orderable: false,
-                    searchable: false
-                },
+            {
+                data: 0,
+                orderable: false,
+                searchable: false
+            },
 
-                {
-                    data: 1,
-                    name: 'id'
-                },
+            {
+                data: 1,
+                name: 'id',
+                orderable: true
+            },
 
-                {
-                    data: 2,
-                    name: 'college_id'
-                },
+            {
+                data: 2,
+                name: 'college_id',
+                orderable: true
+            },
 
-                {
-                    data: 3,
-                    name: 'college_name'
-                },
+            {
+                data: 3,
+                name: 'college_name',
+                orderable: true
+            },
 
-                {
-                    data: 4,
-                    name: 'state'
-                },
+            {
+                data: 4,
+                name: 'state',
+                orderable: true
+            },
 
-                {
-                    data: 5,
-                    name: 'district'
-                },
+            {
+                data: 5,
+                name: 'district',
+                orderable: true
+            },
 
-                {
-                    data: 6,
-                    name: 'students_count',
-                    orderable: true,
-                    searchable: false
-                },
+            {
+                data: 6,
+                name: 'students_count',
+                orderable: true,
+                searchable: false
+            },
 
-                {
-                    data: 7,
-                    name: 'confirmation_students_count',
-                    orderable: true,
-                    searchable: false
-                },
+            {
+                data: 7,
+                name: 'confirmation_students_count',
+                orderable: true,
+                searchable: false
+            },
 
-                {
-                    data: 8,
-                    name: 'certificate_students_count',
-                    orderable: true,
-                    searchable: false
-                },
+            {
+                data: 8,
+                name: 'certificate_students_count',
+                orderable: true,
+                searchable: false
+            },
 
-                {
-                    data: 9,
-                    name: 'college_type'
-                },
+            {
+                data: 9,
+                name: 'college_type',
+                orderable: true
+            },
 
-                {
-                    data: 10,
-                    name: 'offer_training'
-                },
+            {
+                data: 10,
+                name: 'offer_training',
+                orderable: true
+            },
 
-                {
-                    data: 11,
-                    name: 'training_in_year'
-                },
+            {
+                data: 11,
+                name: 'training_in_year',
+                orderable: true
+            },
 
-                {
-                    data: 12,
-                    name: 'actions',
-                    orderable: false,
-                    searchable: false
-                }
+            {
+                data: 12,
+                name: 'actions',
+                orderable: false,
+                searchable: false
+            }
 
-            ],
+        ],
+
 
 
             pageLength: 50,
@@ -1130,6 +1142,9 @@
 
         });
 
+        table.on('order.dt', function () {
+            userSelectedSort = true;
+        });
 
         // ==========================================
         // STATUS TAB CLICK

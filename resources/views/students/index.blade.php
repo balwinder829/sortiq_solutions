@@ -1271,6 +1271,7 @@ data-contact="{{ $student->contact }}"></td>
     <button id="blockSelected" class="btn btn-danger">Block Numbers</button>
     <button id="clearStudentDues" class="btn btn-warning">Clear Pending Fee</button>
     <button id="moveToInternStudents" class="btn btn-success">Move to Intern Students</button>
+    <button type="button" id="copyToInternStudents" class="btn btn-info">Copy to Intern Students</button>
         <button type="button"
             id="copyOldStudentsBtn"
             class="btn btn-success">
@@ -1309,6 +1310,7 @@ data-contact="{{ $student->contact }}"></td>
       style="display:none;">
     @csrf
     <input type="hidden" name="ids" id="bulkMoveToInternIds">
+    <input type="hidden" name="mode" id="bulkMoveToInternMode" value="move">
 </form>
 
 <form id="clearDuesForm"
@@ -2470,18 +2472,55 @@ $('#copyOldStudentsForm').on('submit', function (e) {
         }
     });
 
+    // $('#moveToInternStudents').click(function () {
+    //     const ids = getSelectedIds();
+
+    //     pageBulkConfirm(
+    //         ids,
+    //         'Move selected students to Intern Students?',
+    //         function () {
+    //             $('#bulkMoveToInternIds').val(JSON.stringify(ids));
+    //             $('#bulkMoveToInternForm').submit();
+    //         }
+    //     );
+    // });
+
+    // Move selected students to Intern Students
     $('#moveToInternStudents').click(function () {
+
         const ids = getSelectedIds();
 
         pageBulkConfirm(
             ids,
-            'Move selected students to Intern Students?',
+            'Move selected students to Intern Students? Original records will be soft-deleted.',
             function () {
+
+                $('#bulkMoveToInternMode').val('move');
                 $('#bulkMoveToInternIds').val(JSON.stringify(ids));
+
                 $('#bulkMoveToInternForm').submit();
             }
         );
     });
+
+
+        // Copy selected students to Intern Students
+        $('#copyToInternStudents').click(function () {
+
+            const ids = getSelectedIds();
+
+            pageBulkConfirm(
+                ids,
+                'Copy selected students to Intern Students? Original student records will remain unchanged.',
+                function () {
+
+                    $('#bulkMoveToInternMode').val('copy');
+                    $('#bulkMoveToInternIds').val(JSON.stringify(ids));
+
+                    $('#bulkMoveToInternForm').submit();
+                }
+            );
+        });
 
     $('#issueSelected').click(function () {
         var ids = getSelectedIds();

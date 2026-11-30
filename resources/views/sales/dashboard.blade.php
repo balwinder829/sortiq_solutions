@@ -40,7 +40,7 @@
 
 <div class="container">
 
-    <h3 class="mb-4">Sales Dashboard</h3>
+    <h3 class="mb-4">Sales Dashboard1</h3>
 
     {{-- ================= DASHBOARD COUNTS ================= --}}
     <div class="row mb-4">
