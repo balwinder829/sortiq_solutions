@@ -90,4 +90,9 @@ class Employee extends Authenticatable
         return $this->hasMany(AcceptedLetter::class);
     }
 
+    public function workReports()
+    {
+        return $this->hasMany(EmployeeWorkReport::class, 'employee_id');
+    }
+
 }

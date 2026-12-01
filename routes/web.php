@@ -198,7 +198,16 @@ use App\Http\Controllers\Students\InternStudentController;
 use App\Http\Controllers\Students\OldStudentController;
 use App\Http\Controllers\Students\CrStudentController;
 use App\Http\Controllers\Admin\AdminSeminarRegistrationController;
+use App\Http\Controllers\EmployeeWorkReportController;
+use App\Http\Controllers\Admin\AdminEmployeeWorkReportController;
 
+
+
+Route::get('/employee-work-report', [EmployeeWorkReportController::class, 'create'])
+    ->name('employee.work-report.form');
+
+Route::post('/employee-work-report', [EmployeeWorkReportController::class, 'store'])
+    ->name('employee.work-report.submit');
 
 Route::get('/student-feedback', [StudentFeedbackController::class, 'create'])
     ->name('student-feedback.create');
@@ -534,6 +543,22 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth'])
     ->group(function () {
+
+
+ // Employee Work Reports
+        Route::prefix('employee-work-reports')
+            ->name('employee-work-reports.')
+            ->controller(AdminEmployeeWorkReportController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/export', 'export')->name('export');
+                Route::get('/{id}/show', 'show')->name('show');
+                Route::get('/employee/{employeeId}/history', 'employeeHistory')
+                    ->name('employee-history');
+                Route::put('/{id}', 'update')->name('update');
+                Route::post('/bulk-review', 'bulkReview')->name('bulk-review');
+            });
+
 Route::get('/ads-analytics', [AdsAnalyticsController::class, 'index'])
     ->name('ads.analytics');
 Route::get('/test-analytics', [TestAnalyticsController::class, 'index'])

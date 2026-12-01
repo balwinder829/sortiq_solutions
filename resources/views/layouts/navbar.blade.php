@@ -1131,6 +1131,12 @@ body.menu-toggle .sidebar-collapse-btn{
                                 Employees Attendence 
                             </a>
                         </li>
+                        <li>
+                            <a href="{{ route('admin.employee-work-reports.index') }}"
+                               class="{{ request()->routeIs('admin.employee-work-reports.index') ? 'mm-active' : '' }}">
+                                Employees Task Report
+                            </a>
+                        </li>
                         
                          <li>
                             <a class="{{ isChildActive('letters*') }}"
