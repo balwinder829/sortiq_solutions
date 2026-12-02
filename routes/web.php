@@ -200,6 +200,7 @@ use App\Http\Controllers\Students\CrStudentController;
 use App\Http\Controllers\Admin\AdminSeminarRegistrationController;
 use App\Http\Controllers\EmployeeWorkReportController;
 use App\Http\Controllers\Admin\AdminEmployeeWorkReportController;
+use App\Http\Controllers\Students\CompetitorStudentController;
 
 
 
@@ -543,7 +544,19 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth'])
     ->group(function () {
+        Route::get('competitor-students-export', [
+            CompetitorStudentController::class,
+            'exportExcel'
+        ])->name('competitor-students.export');
 
+        
+
+        Route::post('competitor-students/bulk-delete', [
+            CompetitorStudentController::class,
+            'bulkDelete'
+        ])->name('competitor-students.bulk-delete');
+
+        Route::resource('competitor-students', CompetitorStudentController::class);
 
  // Employee Work Reports
         Route::prefix('employee-work-reports')
@@ -1659,6 +1672,10 @@ Route::middleware(['auth'])->group(function () {
             '/students/move-to-intern',
             [StudentController::class, 'moveToIntern']
         )->name('students.moveToIntern');
+
+        Route::post('/students/move-to-competitor', [StudentController::class, 'moveToCompetitor'])
+    ->name('students.moveToCompetitor');
+
         Route::post(
             '/students/bulk-block-numbers',
             [StudentController::class, 'bulkBlockNumbers']

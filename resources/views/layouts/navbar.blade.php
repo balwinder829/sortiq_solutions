@@ -776,6 +776,13 @@ body.menu-toggle .sidebar-collapse-btn{
                             </a>
                         </li>
 
+                         <li class="{{ request()->routeIs('admin.competitor-students.*') ? 'mm-active' : '' }}">
+                            <a href="{{ route('admin.competitor-students.index') }}">
+                                <i class="fas fa-file-signature"></i>
+                                Competitor Students
+                            </a>
+                        </li>
+
                         {{-- Close Student --}}
                         <li class="{{ isParent(['close_student*']) }}">
                             <a href="{{ route('close_student.index') }}">

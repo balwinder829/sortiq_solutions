@@ -11,7 +11,6 @@
             <div class="col-md-8">
                 <h1 class="page_heading">Edit Intern Student</h1>
             </div>
-            <!--  -->
         </div>
 
         @if($errors->any())
@@ -77,8 +76,6 @@
                     <small class="text-danger">{{ $message }}</small>
                 @enderror
             </div>
-
-             
 
             {{-- College --}}
             <div class="form-group col-md-6" id="collegeWrapper">
@@ -321,48 +318,6 @@
                 @enderror
             </div>
 
-            {{-- Referred By --}}
-           <!--  <div class="form-group col-md-6">
-                <label>Referred By</label>
-                <select name="referred_by" id="referred_by" class="form-control">
-                    <option value="">Direct</option>
-
-                    <optgroup label="Reference">
-                        @foreach($references as $reference)
-                            <option value="{{ $reference->id }}"
-                                    data-type="reference"
-                                {{ (string) old('referred_by', $internStudent->referred_by) === (string) $reference->id
-                                    && old('referred_by_type', $internStudent->referred_by_type) == 'reference'
-                                    ? 'selected' : '' }}>
-                                {{ $reference->name }}
-                            </option>
-                        @endforeach
-                    </optgroup>
-
-                    <optgroup label="Sales Staff">
-                        @foreach($salesStaff as $staff)
-                            <option value="{{ $staff->id }}"
-                                    data-type="staff"
-                                {{ (string) old('referred_by', $internStudent->referred_by) === (string) $staff->id
-                                    && old('referred_by_type', $internStudent->referred_by_type) == 'staff'
-                                    ? 'selected' : '' }}>
-                                {{ $staff->name }}
-                            </option>
-                        @endforeach
-                    </optgroup>
-                </select>
-
-                <input type="hidden" name="referred_by_type" id="referred_by_type"
-                       value="{{ old('referred_by_type', $internStudent->referred_by_type) }}">
-
-                @error('referred_by')
-                    <small class="text-danger">{{ $message }}</small>
-                @enderror
-                @error('referred_by_type')
-                    <small class="text-danger">{{ $message }}</small>
-                @enderror
-            </div> -->
-
             {{-- Study Mode --}}
             <div class="form-group col-md-6">
                 <label>Study Mode Online</label>
@@ -381,6 +336,87 @@
                 @enderror
             </div>
 
+            {{-- Internship Fee Details --}}
+            <div class="col-12 mt-3 mb-2">
+                <h5 class="mb-1">Internship Fee Details</h5>
+                <hr>
+            </div>
+
+            <div class="form-group col-md-6">
+                <label>Fee Type <span class="text-danger">*</span></label>
+                <select name="fee_type" id="fee_type" class="form-control" required>
+                    <option value="fee"
+                        {{ old('fee_type', $internStudent->fee_type ?? 'fee') == 'fee' ? 'selected' : '' }}>
+                        Fee
+                    </option>
+                    <option value="free"
+                        {{ old('fee_type', $internStudent->fee_type ?? 'fee') == 'free' ? 'selected' : '' }}>
+                        Free
+                    </option>
+                </select>
+                @error('fee_type')
+                    <small class="text-danger">{{ $message }}</small>
+                @enderror
+            </div>
+
+            {{-- Fee Fields --}}
+            <div class="col-12" id="feeFieldsWrapper">
+                <div class="row">
+
+                    <div class="form-group col-md-6">
+                        <label>Total Fees (₹)</label>
+                        <input type="number" min="0" step="1"
+                               id="total_fees" name="total_fees"
+                               class="form-control fee-field"
+                               value="{{ old('total_fees', $internStudent->total_fees ?? 0) }}">
+                        @error('total_fees')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>Registration Fees (₹)</label>
+                        <input type="number" min="0" step="1"
+                               id="reg_fees" name="reg_fees"
+                               class="form-control fee-field"
+                               value="{{ old('reg_fees', $internStudent->reg_fees ?? 0) }}">
+                        @error('reg_fees')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>Paid Fees (₹)</label>
+                        <input type="number" min="0" step="1"
+                               id="paid_fees" name="paid_fees"
+                               class="form-control fee-field"
+                               value="{{ old('paid_fees', $internStudent->paid_fees ?? 0) }}">
+                        @error('paid_fees')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="form-group col-md-6">
+                        <label>Pending Fees (₹)</label>
+                        <input type="number" min="0" step="1"
+                               id="pending_fees" name="pending_fees"
+                               class="form-control fee-field"
+                               value="{{ old('pending_fees', $internStudent->pending_fees ?? 0) }}"
+                               readonly>
+                        @error('pending_fees')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="col-12">
+                        <small class="text-muted">
+                            Pending Fees = Total Fees - Registration Fees - Paid Fees
+                        </small>
+                        <small class="text-danger d-block d-none" id="feeValidationError"></small>
+                    </div>
+
+                </div>
+            </div>
 
             {{-- Normal Offer Letter Details --}}
             <div class="col-12 mt-3 mb-2">
@@ -472,6 +508,7 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     $('.select2').select2({
@@ -480,11 +517,99 @@ document.addEventListener('DOMContentLoaded', function () {
         allowClear: true
     });
 
+    // Fee / Free toggle and automatic calculation
+    const feeType = document.getElementById('fee_type');
+    const feeFieldsWrapper = document.getElementById('feeFieldsWrapper');
+
+    const totalFees = document.getElementById('total_fees');
+    const regFees = document.getElementById('reg_fees');
+    const paidFees = document.getElementById('paid_fees');
+    const pendingFees = document.getElementById('pending_fees');
+    const feeValidationError = document.getElementById('feeValidationError');
+
+    const feeInputs = feeFieldsWrapper.querySelectorAll('.fee-field');
+
+    function getAmount(input) {
+        return Math.max(0, parseInt(input.value, 10) || 0);
+    }
+
+    function calculateFees() {
+        const total = getAmount(totalFees);
+        const registration = getAmount(regFees);
+        const paid = getAmount(paidFees);
+
+        // Pending = Total - Registration - Paid
+        pendingFees.value = Math.max(0, total - registration - paid);
+
+        let error = '';
+
+        if (registration + paid > total) {
+            error = 'Registration Fees + Paid Fees cannot be greater than Total Fees.';
+        }
+
+        feeValidationError.textContent = error;
+        feeValidationError.classList.toggle('d-none', !error);
+
+        const validityMessage = error
+            ? 'Registration Fees + Paid Fees cannot be greater than Total Fees.'
+            : '';
+
+        totalFees.setCustomValidity(validityMessage);
+        regFees.setCustomValidity(validityMessage);
+        paidFees.setCustomValidity(validityMessage);
+
+        return !error;
+    }
+
+    function toggleFeeFields() {
+        const isFee = feeType.value === 'fee';
+
+        feeFieldsWrapper.classList.toggle('d-none', !isFee);
+
+        feeInputs.forEach(function (field) {
+            field.disabled = !isFee;
+        });
+
+        if (isFee) {
+            calculateFees();
+        } else {
+            feeValidationError.classList.add('d-none');
+            totalFees.setCustomValidity('');
+            regFees.setCustomValidity('');
+            paidFees.setCustomValidity('');
+        }
+    }
+
+    // Recalculate on every change, including Registration Fees
+    [totalFees, regFees, paidFees].forEach(function (input) {
+        input.addEventListener('input', calculateFees);
+        input.addEventListener('change', calculateFees);
+    });
+
+    feeType.addEventListener('change', toggleFeeFields);
+
+    // Initial calculation when Edit page loads
+    toggleFeeFields();
+
+    document.querySelector('form').addEventListener('submit', function (event) {
+        if (feeType.value === 'fee' && !calculateFees()) {
+            event.preventDefault();
+
+            feeValidationError.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }
+    });
+
+    // Place fields (checkbox may be absent in current form)
     const isPlace = document.getElementById('is_place');
     const college = document.getElementById('college_name');
     const place = document.getElementById('place');
 
     function togglePlaceFields() {
+        if (!isPlace || !college || !place) return;
+
         if (isPlace.checked) {
             $('#collegeWrapper').hide();
             college.required = false;
@@ -512,14 +637,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const guardianLabel = document.getElementById('guardianLabel');
 
     function updateGuardianLabel() {
+        if (!gender || !guardianLabel) return;
+
         guardianLabel.textContent =
-            gender.value === 'female' && married.checked
+            gender.value === 'female' && married && married.checked
                 ? 'Husband Name'
                 : 'Father Name';
     }
 
-    gender.addEventListener('change', updateGuardianLabel);
-    married.addEventListener('change', updateGuardianLabel);
+    if (gender) {
+        gender.addEventListener('change', updateGuardianLabel);
+    }
+
+    if (married) {
+        married.addEventListener('change', updateGuardianLabel);
+    }
+
     updateGuardianLabel();
 
     $('#referred_by').on('change', function () {

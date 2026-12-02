@@ -1272,6 +1272,8 @@ data-contact="{{ $student->contact }}"></td>
     <button id="clearStudentDues" class="btn btn-warning">Clear Pending Fee</button>
     <button id="moveToInternStudents" class="btn btn-success">Move to Intern Students</button>
     <button type="button" id="copyToInternStudents" class="btn btn-info">Copy to Intern Students</button>
+    <button id="moveToCompetitorStudents" class="btn btn-success">Move to Competitor Students</button>
+    <button type="button" id="copyToCompetitorStudents" class="btn btn-info">Copy to Competitor Students</button>
         <button type="button"
             id="copyOldStudentsBtn"
             class="btn btn-success">
@@ -1311,6 +1313,16 @@ data-contact="{{ $student->contact }}"></td>
     @csrf
     <input type="hidden" name="ids" id="bulkMoveToInternIds">
     <input type="hidden" name="mode" id="bulkMoveToInternMode" value="move">
+</form>
+
+{{-- Move selected students to Competitor Students --}}
+<form id="bulkMoveToCompetitorForm"
+      method="POST"
+      action="{{ route('students.moveToCompetitor') }}"
+      style="display:none;">
+    @csrf
+    <input type="hidden" name="ids" id="bulkMoveToCompetitorIds">
+    <input type="hidden" name="mode" id="bulkMoveToCompetitorMode" value="move">
 </form>
 
 <form id="clearDuesForm"
@@ -2518,6 +2530,43 @@ $('#copyOldStudentsForm').on('submit', function (e) {
                     $('#bulkMoveToInternIds').val(JSON.stringify(ids));
 
                     $('#bulkMoveToInternForm').submit();
+                }
+            );
+        });
+
+         // Move selected students to Intern Students
+    $('#moveToCompetitorStudents').click(function () {
+
+        const ids = getSelectedIds();
+
+        pageBulkConfirm(
+            ids,
+            'Move selected students to Competitor Students? Original records will be soft-deleted.',
+            function () {
+
+                $('#bulkMoveToCompetitorMode').val('move');
+                $('#bulkMoveToCompetitorIds').val(JSON.stringify(ids));
+
+                $('#bulkMoveToCompetitorForm').submit();
+            }
+        );
+    });
+
+
+        // Copy selected students to Competitor Students
+        $('#copyToCompetitorStudents').click(function () {
+
+            const ids = getSelectedIds();
+
+            pageBulkConfirm(
+                ids,
+                'Copy selected students to Competitor Students? Original student records will remain unchanged.',
+                function () {
+
+                    $('#bulkMoveToCompetitorMode').val('copy');
+                    $('#bulkMoveToCompetitorIds').val(JSON.stringify(ids));
+
+                    $('#bulkMoveToCompetitorForm').submit();
                 }
             );
         });

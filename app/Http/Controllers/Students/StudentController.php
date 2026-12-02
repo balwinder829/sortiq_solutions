@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 use Illuminate\Support\Facades\Auth;
+use App\Models\CompetitorStudent;
 
 class StudentController extends Controller
 {   
@@ -3596,6 +3597,198 @@ public function bulkUpdate(Request $request)
         }
     }
 
+public function moveToCompetitor(Request $request)
+{
+    $validated = $request->validate([
+        'student_id' => ['nullable', 'integer', 'min:1'],
+        'ids'        => ['nullable'],
+        'mode'       => ['nullable', 'in:move,copy'],
+    ]);
+
+    $mode = $validated['mode'] ?? 'move';
+
+    $ids = [];
+
+    if (!empty($validated['student_id'])) {
+        $ids[] = (int) $validated['student_id'];
+    }
+
+    if ($request->filled('ids')) {
+        $submittedIds = $request->input('ids');
+
+        if (is_string($submittedIds)) {
+            $submittedIds = json_decode($submittedIds, true);
+        }
+
+        if (!is_array($submittedIds)) {
+            return back()->with('error', 'Invalid student selection.');
+        }
+
+        $ids = array_merge($ids, array_map('intval', $submittedIds));
+    }
+
+    $ids = array_values(array_unique(array_filter($ids)));
+
+    if (empty($ids) || count($ids) > 200) {
+        return back()->with('error', 'Select between 1 and 200 students.');
+    }
+
+    $successCount = 0;
+    $skipped = [];
+    $failed = [];
+
+    $destinationColumns = Schema::getColumnListing('competitor_students');
+
+    if (!in_array('source_student_id', $destinationColumns, true)) {
+        return back()->with(
+            'error',
+            'The source_student_id column is missing from competitor_students.'
+        );
+    }
+
+    foreach ($ids as $id) {
+
+        try {
+
+            $result = DB::transaction(function () use (
+                $id,
+                $mode,
+                $destinationColumns
+            ) {
+
+                $student = Student::where('id', $id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$student) {
+                    return [
+                        'status' => 'skipped',
+                        'message' => "Student ID {$id} not found."
+                    ];
+                }
+
+                $existingCompetitor = CompetitorStudent::withTrashed()
+                    ->where('source_student_id', $student->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                // COPY: Do not create a duplicate.
+                if ($existingCompetitor && $mode === 'copy') {
+                    return [
+                        'status' => 'skipped',
+                        'message' => "{$student->student_name} already exists in Competitor Students."
+                    ];
+                }
+
+                // Use raw stored values rather than accessor-modified values.
+                $data = collect($student->getAttributes())
+                    ->except([
+                        'id',
+                        'deleted_at',
+                        'password',
+                        'plain_password',
+                        'remember_token',
+                        'last_login',
+                        'next_due_date',
+                        'reg_due_amount',
+                        'due_date',
+                        'moved_to_intern',
+                        'moved_to_competitor',
+                    ])
+                    ->all();
+
+                $data = array_intersect_key(
+                    $data,
+                    array_flip($destinationColumns)
+                );
+
+                $data['source_student_id'] = $student->id;
+
+                if (in_array('updated_at', $destinationColumns, true)) {
+                    $data['updated_at'] = now();
+                }
+
+                if ($existingCompetitor) {
+
+                    // MOVE: Update the existing Competitor Student record.
+                    unset($data['created_at']);
+
+                    if ($existingCompetitor->trashed()) {
+                        $existingCompetitor->restore();
+                    }
+
+                    $existingCompetitor->fill($data);
+                    $existingCompetitor->save();
+
+                } else {
+
+                    // Create a new Competitor Student record.
+                    if (in_array('created_at', $destinationColumns, true)) {
+                        $data['created_at'] = now();
+                    }
+
+                    CompetitorStudent::create($data);
+                }
+
+                // Only MOVE marks and deletes the original student.
+                if ($mode === 'move') {
+
+                    if (in_array('moved_to_competitor', Schema::getColumnListing('students'), true)) {
+                        $student->moved_to_competitor = true;
+                        $student->save();
+                    }
+
+                    $student->delete();
+                }
+
+                return [
+                    'status' => 'success'
+                ];
+
+            });
+
+            if ($result['status'] === 'success') {
+                $successCount++;
+            } else {
+                $skipped[] = $result['message'];
+            }
+
+        } catch (Throwable $e) {
+
+            Log::error('Move student to competitor failed.', [
+                'student_id' => $id,
+                'mode' => $mode,
+                'error' => $e->getMessage(),
+            ]);
+
+            $failed[] = "Student ID {$id}: Something went wrong.";
+        }
+    }
+
+    $action = $mode === 'copy' ? 'copied' : 'moved';
+
+    $response = back();
+
+    if ($successCount > 0) {
+        $response->with(
+            'success',
+            "{$successCount} student(s) {$action} to Competitor Students successfully."
+        );
+    }
+
+    $messages = array_merge($skipped, $failed);
+
+    if (!empty($messages)) {
+        $response->with('error', implode(' ', $messages));
+    }
+
+    if ($successCount === 0 && empty($messages)) {
+        $response->with('error', 'No students were processed.');
+    }
+
+    return $response;
+}
+
 
 public function moveToIntern(Request $request)
 {
@@ -3679,8 +3872,7 @@ public function moveToIntern(Request $request)
                 //     ->lockForUpdate()
                 //     ->first();
 
-                $existingIntern = InternStudent::withTrashed()
-                    ->where('source_student_id', $student->id)
+                $existingIntern = InternStudent::where('source_student_id', $student->id)
                     ->lockForUpdate()
                     ->first();
 
@@ -3718,10 +3910,7 @@ public function moveToIntern(Request $request)
                         'plain_password',
                         'remember_token',
                         'last_login',
-                        'total_fees',
-                        'reg_fees',
-                        'paid_fees',
-                        'pending_fees',
+                        
                         'next_due_date',
                         'reg_due_amount',
                         'due_date',

@@ -207,6 +207,18 @@
                                 </select>
                             </div>
 
+                            <div class="col-md-3">
+                                <select name="fee_type" class="form-control">
+                                    <option value="">--Fee Type--</option>
+                                    <option value="fee" {{ request('fee_type') === 'fee' ? 'selected' : '' }}>
+                                        Fee
+                                    </option>
+                                    <option value="free" {{ request('fee_type') === 'free' ? 'selected' : '' }}>
+                                        Free
+                                    </option>
+                                </select>
+                            </div>
+
                             
 
                             @php

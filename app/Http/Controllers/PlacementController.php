@@ -211,10 +211,28 @@ class PlacementController extends Controller
 
     // NORMAL LOAD (NON-AJAX)
     $sessions  = StudentSession::orderBy('session_name')->get();
-    $colleges  = College::orderBy('college_name')->get();
+    // $colleges  = College::orderBy('college_name')->get();
+    $colleges = College::whereIn('id', function ($query) {
+        $query->select('college_name')
+            ->from('placements')
+            ->whereNotNull('college_name')
+            ->distinct();
+    })
+    ->orderBy('college_name')
+    ->get();
     $states    = State::orderBy('name')->get();
     $courses   = StudentCourse::orderBy('course_name')->get();
-    $companies = PlacementCompany::orderBy('name')->get();
+    // $companies = PlacementCompany::orderBy('name')->get();
+
+    $companies = PlacementCompany::whereIn('id', function ($query) {
+        $query->select('company')
+            ->from('placements')
+            ->whereNotNull('company')
+            ->where('company', '!=', '')
+            ->distinct();
+    })
+    ->orderBy('name')
+    ->get();
 
     return view('placements.index', compact(
         'sessions',

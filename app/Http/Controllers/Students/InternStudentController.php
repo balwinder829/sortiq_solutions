@@ -143,6 +143,10 @@ class InternStudentController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->filled('fee_type')) {
+            $query->where('fee_type', $request->fee_type);
+        }
+
         if ($request->filled('department')) {
             $query->where('department', $request->department);
         }
@@ -336,7 +340,195 @@ $technologies = Course::query()
     /**
      * Manually create an intern student.
      */
-    public function store(Request $request)
+
+
+public function store(Request $request)
+{
+    // Normalize Father/Husband name prefix.
+    $request->merge([
+        'f_name' => 'Mr. ' . ucwords(
+            trim(preg_replace('/^(mr\.?\s*)+/i', '', $request->input('f_name', '')))
+        ),
+    ]);
+
+    $validated = $request->validate([
+        'student_name' => ['required', 'string', 'max:255'],
+
+        'f_name' => [
+            'required',
+            'string',
+            'max:255',
+            function ($attribute, $value, $fail) {
+                $name = trim(preg_replace('/^mr\.?\s*/i', '', $value));
+
+                if ($name === '') {
+                    $fail('Father name is required.');
+                }
+            },
+        ],
+
+        'sno' => ['nullable', 'string', 'max:255'],
+        'email_id' => ['nullable', 'email', 'max:255'],
+        'contact' => ['nullable', 'string', new NotBlockedNumber],
+        'alternative_phone' => ['nullable', 'string', new NotBlockedNumber],
+        'address' => ['nullable', 'string'],
+        'gender' => ['required', 'string', 'max:50'],
+
+        'college_name' => 'nullable',
+        'place' => ['required_if:is_place,1', 'nullable', 'string', 'max:255'],
+        'is_place' => ['nullable', 'boolean'],
+        'is_married' => ['nullable', 'boolean'],
+
+        'technology' => ['nullable', 'array'],
+        'technology.*' => ['required', 'string', 'max:255'],
+
+        'duration' => ['nullable', 'string', 'max:100'],
+        'batch_assign' => ['nullable', 'string', 'max:255'],
+
+        // Fee / Free selection
+        'fee_type' => ['required', Rule::in(['fee', 'free'])],
+
+        // Fee details are considered only when Fee is selected.
+        'total_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'reg_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'paid_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'pending_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'reg_due_amount' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'next_due_date' => ['exclude_unless:fee_type,fee', 'nullable', 'date'],
+        'due_date' => ['exclude_unless:fee_type,fee', 'nullable', 'date'],
+
+        'join_date' => ['nullable', 'date'],
+        'start_date' => ['nullable', 'date', 'after_or_equal:join_date'],
+        'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+
+        'part_time_offer' => ['nullable', 'boolean'],
+        'placement_offer' => ['nullable', 'boolean'],
+        'pg_offer' => ['nullable', 'boolean'],
+        'is_online' => ['nullable', 'boolean'],
+
+        'offer_training_start_date' => ['required', 'date'],
+        'offer_training_duration_months' => ['required', 'integer', 'min:1'],
+        'internship_type' => ['required', 'string', 'max:100'],
+        'offer_ppo_evaluation_months' => ['required', 'integer', 'min:1', 'max:24'],
+        'offer_probation_duration_months' => ['nullable', 'integer', 'min:1'],
+        'offer_working_hours' => ['nullable', 'string', 'max:100'],
+        'offer_service_agreement_duration' => ['nullable', 'string', 'max:100'],
+        'offer_annual_salary' => ['nullable', 'numeric', 'min:0'],
+
+        'referred_by' => ['nullable', 'integer'],
+        'referred_by_type' => ['nullable', Rule::in(['staff', 'reference'])],
+    ]);
+
+    // Use the admin's currently selected session.
+    $activeSessionId = session('admin_session_id');
+
+    if (!$activeSessionId) {
+        return back()
+            ->withErrors([
+                'session' => 'No active session found. Please select an active session.',
+            ])
+            ->withInput();
+    }
+
+    // Normalize names.
+    $validated['student_name'] = Str::lower(
+        trim($validated['student_name'])
+    );
+
+    $validated['f_name'] = Str::lower(
+        trim($validated['f_name'])
+    );
+
+    // Prevent duplicate records in the same session.
+    if (!empty($validated['contact'])) {
+        $duplicate = InternStudent::query()
+            ->where('student_name', $validated['student_name'])
+            ->where('f_name', $validated['f_name'])
+            ->where('contact', $validated['contact'])
+            ->where('session', $activeSessionId)
+            ->exists();
+
+        if ($duplicate) {
+            return back()
+                ->withErrors([
+                    'contact' =>
+                        'An intern student with the same name, father name and contact already exists in this session.',
+                ])
+                ->withInput();
+        }
+    }
+
+    // Validate referral according to its selected type.
+    if (!empty($validated['referred_by'])) {
+        if (($validated['referred_by_type'] ?? '') === 'staff') {
+            $request->validate([
+                'referred_by' => ['exists:sales_staff,id'],
+            ]);
+        } elseif (($validated['referred_by_type'] ?? '') === 'reference') {
+            $request->validate([
+                'referred_by' => ['exists:references,id'],
+            ]);
+        } else {
+            return back()
+                ->withErrors([
+                    'referred_by_type' => 'Please select a valid referral type.',
+                ])
+                ->withInput();
+        }
+    } else {
+        $validated['referred_by'] = null;
+        $validated['referred_by_type'] = null;
+    }
+
+    // Save the selected Fee / Free type.
+    if ($validated['fee_type'] === 'free') {
+        $validated['total_fees'] = 0;
+        $validated['reg_fees'] = 0;
+        $validated['paid_fees'] = 0;
+        $validated['pending_fees'] = 0;
+        $validated['reg_due_amount'] = 0;
+        $validated['next_due_date'] = null;
+        $validated['due_date'] = null;
+    }
+
+    // Store the current session.
+    $validated['session'] = $activeSessionId;
+
+    // Convert multi-select technology IDs into CSV format.
+    $validated['technology'] = !empty($validated['technology'])
+        ? implode(',', $validated['technology'])
+        : null;
+
+    // Normalize checkbox values.
+    foreach ([
+        'is_place',
+        'is_married',
+        'is_online',
+        'part_time_offer',
+        'placement_offer',
+        'pg_offer',
+    ] as $field) {
+        $validated[$field] = $request->boolean($field);
+    }
+
+    // Only save columns that actually exist in intern_students.
+    $columns = Schema::getColumnListing('intern_students');
+
+    $data = array_intersect_key(
+        $validated,
+        array_flip($columns)
+    );
+
+    DB::transaction(function () use ($data) {
+        InternStudent::create($data);
+    });
+
+    return redirect()
+        ->route('intern-students.index')
+        ->with('success', 'Intern student added successfully.');
+}
+
+    public function store_1dec(Request $request)
 {
     // Normalize Father/Husband name prefix.
     $request->merge([
@@ -610,7 +802,193 @@ $technologies = Course::query()
     /**
      * Update intern student.
      */
-    public function update(Request $request, InternStudent $internStudent)
+
+
+public function update(Request $request, InternStudent $internStudent)
+{
+    // Keep the same Father/Husband name prefix behavior.
+    $request->merge([
+        'f_name' => 'Mr. ' . ucwords(
+            trim(preg_replace(
+                '/^(mr\.?\s*)+/i',
+                '',
+                $request->input('f_name', '')
+            ))
+        ),
+    ]);
+
+    $validated = $request->validate([
+        'student_name' => ['required', 'string', 'max:255'],
+
+        'f_name' => [
+            'required',
+            'string',
+            'max:255',
+            function ($attribute, $value, $fail) {
+                $name = trim(preg_replace('/^mr\.?\s*/i', '', $value));
+
+                if ($name === '') {
+                    $fail('Father name is required.');
+                }
+            },
+        ],
+
+        'email_id' => ['nullable', 'email', 'max:255'],
+        'contact' => ['nullable', 'string', new NotBlockedNumber],
+        'alternative_phone' => ['nullable', 'string', new NotBlockedNumber],
+        'gender' => ['required', 'string', 'max:50'],
+
+        'college_name' => 'nullable',
+        'place' => 'nullable',
+        'is_place' => ['nullable', 'boolean'],
+        'is_married' => ['nullable', 'boolean'],
+
+        'technology' => ['nullable', 'array'],
+        'technology.*' => ['required', 'string', 'max:255'],
+
+        'duration' => ['nullable', 'string', 'max:100'],
+        'batch_assign' => ['nullable', 'string', 'max:255'],
+        'address' => ['nullable', 'string'],
+
+        // Fee / Free selection
+        'fee_type' => ['required', Rule::in(['fee', 'free'])],
+
+        // Fee details are considered only when Fee is selected.
+        'total_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'reg_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'paid_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'pending_fees' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'reg_due_amount' => ['exclude_unless:fee_type,fee', 'nullable', 'numeric', 'min:0'],
+        'next_due_date' => ['exclude_unless:fee_type,fee', 'nullable', 'date'],
+        'due_date' => ['exclude_unless:fee_type,fee', 'nullable', 'date'],
+
+        'join_date' => ['nullable', 'date'],
+        'start_date' => ['nullable', 'date'],
+        'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+
+        'part_time_offer' => ['nullable', 'boolean'],
+        'placement_offer' => ['nullable', 'boolean'],
+        'pg_offer' => ['nullable', 'boolean'],
+        'is_online' => ['nullable', 'boolean'],
+
+        'offer_training_start_date' => ['required', 'date'],
+        'offer_training_duration_months' => ['required', 'integer', 'min:1'],
+        'internship_type' => ['required', 'string', 'max:100'],
+        'offer_ppo_evaluation_months' => ['required', 'integer', 'min:1', 'max:24'],
+        'offer_probation_duration_months' => ['nullable', 'integer', 'min:1'],
+        'offer_working_hours' => ['nullable', 'string', 'max:100'],
+        'offer_service_agreement_duration' => ['nullable', 'string', 'max:100'],
+        'offer_annual_salary' => ['nullable', 'numeric', 'min:0'],
+
+        'reference' => ['nullable', 'string', 'max:255'],
+        'referred_by' => ['nullable', 'integer'],
+        'referred_by_type' => ['nullable', Rule::in(['staff', 'reference'])],
+
+        'is_intern' => ['nullable', 'boolean'],
+        'certificate_status' => ['nullable', 'boolean'],
+        'certificate_sent' => ['nullable', 'boolean'],
+        'confirmation_sent' => ['nullable', 'boolean'],
+        'student_consent' => ['nullable', 'boolean'],
+    ]);
+
+    // Validate the referral against the selected source.
+    if (!empty($validated['referred_by'])) {
+        if (($validated['referred_by_type'] ?? '') === 'staff') {
+            $request->validate([
+                'referred_by' => ['exists:sales_staff,id'],
+            ]);
+        } elseif (($validated['referred_by_type'] ?? '') === 'reference') {
+            $request->validate([
+                'referred_by' => ['exists:references,id'],
+            ]);
+        } else {
+            return back()
+                ->withErrors([
+                    'referred_by_type' => 'Please select a valid referral type.',
+                ])
+                ->withInput();
+        }
+    } else {
+        $validated['referred_by'] = null;
+        $validated['referred_by_type'] = null;
+    }
+
+    // Normalize names.
+    $validated['student_name'] = Str::lower(trim($validated['student_name']));
+    $validated['f_name'] = Str::lower(trim($validated['f_name']));
+
+    // Prevent duplicate student details within the same session.
+    if (!empty($validated['contact'])) {
+        $duplicate = InternStudent::query()
+            ->where('student_name', $validated['student_name'])
+            ->where('f_name', $validated['f_name'])
+            ->where('contact', $validated['contact'])
+            ->where('session', $internStudent->session)
+            ->where('id', '!=', $internStudent->id)
+            ->exists();
+
+        if ($duplicate) {
+            return back()
+                ->withErrors([
+                    'contact' =>
+                        'An intern student with the same name, father name and contact already exists in this session.',
+                ])
+                ->withInput();
+        }
+    }
+
+    // If Free is selected, clear all fee-related values.
+    if ($validated['fee_type'] === 'free') {
+        $validated['total_fees'] = 0;
+        $validated['reg_fees'] = 0;
+        $validated['paid_fees'] = 0;
+        $validated['pending_fees'] = 0;
+        $validated['reg_due_amount'] = 0;
+        $validated['next_due_date'] = null;
+        $validated['due_date'] = null;
+    }
+
+    // Convert selected technology IDs to the existing CSV format.
+    $validated['technology'] = !empty($validated['technology'])
+        ? implode(',', $validated['technology'])
+        : null;
+
+    // Handle checkbox values even when unchecked.
+    foreach ([
+        'is_place',
+        'is_married',
+        'is_online',
+        'part_time_offer',
+        'placement_offer',
+        'pg_offer',
+    ] as $field) {
+        $validated[$field] = $request->boolean($field);
+    }
+
+    // Never change the original session or source link through this form.
+    unset(
+        $validated['session'],
+        $validated['source_student_id']
+    );
+
+    // Retain only columns that exist in intern_students.
+    $columns = Schema::getColumnListing('intern_students');
+
+    $data = array_intersect_key(
+        $validated,
+        array_flip($columns)
+    );
+
+    DB::transaction(function () use ($internStudent, $data) {
+        $internStudent->update($data);
+    });
+
+    return redirect()
+        ->route('intern-students.index')
+        ->with('success', 'Intern student updated successfully.');
+}
+
+    public function update_1dec(Request $request, InternStudent $internStudent)
 {
 
     // Keep the same Father/Husband name prefix behavior as Student.
@@ -833,6 +1211,7 @@ $technologies = Course::query()
             'college_name',
             'status',
             'department',
+            'fee_type',
         ] as $filter) {
             if ($request->filled($filter)) {
                 $parts[] = Str::slug($filter . '_' . $request->input($filter), '_');
