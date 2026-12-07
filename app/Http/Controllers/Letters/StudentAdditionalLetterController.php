@@ -65,6 +65,12 @@ class StudentAdditionalLetterController extends Controller
         $letterFor = 'student';
     }
 
+     // Use the same letter types as the Create page.
+    $letterTypes = $letterFor === 'intern'
+        ? $this->internLetterTypes()
+        : $this->studentLetterTypes();
+
+
     if ($letterFor === 'intern') {
 
         $query = StudentAdditionalLetter::forInterns()
@@ -90,6 +96,7 @@ class StudentAdditionalLetterController extends Controller
 
     return view('student_additional_letters.index', compact(
         'letters',
+        'letterTypes',
         'letterFor'
     ));
 }
@@ -1203,6 +1210,7 @@ private function pdf($letter): string
         $intern = InternStudent::with([
             'collegeData.district',
             'collegeData.state',
+            'sessionData',
         ])->findOrFail($letter->intern_student_id);
 
         // Keep existing PDF views compatible with $letter->student.
@@ -1259,6 +1267,12 @@ private function pdf($letter): string
 
             'strict_offer_letter' =>
                 'student_additional_letters.strict_offer_letter_pdf',
+
+            'additional_job_opportunity' =>
+                'student_additional_letters.additional_job_letter_pdf',
+
+            'part_time_job_opportunity' =>
+                'student_additional_letters.part_time_job_opportunity_letter_pdf',
 
             default => 'letters.pdf',
         };
@@ -1648,6 +1662,7 @@ public function download($id)
         'confirmation_letter' => 'CONFIRMATION LETTER',
         'student_responsibility' => 'STUDENT RESPONSIBILITY LETTER',
         'placed_student_responsibility' => 'PLACED STUDENT RESPONSIBILITY LETTER',
+        'additional_job_opportunity' => 'Additional Job Opportunity Letter',
 
         // Intern-specific letters
         'intern_confirmation_letter' => 'INTERN CONFIRMATION LETTER',
@@ -1738,6 +1753,7 @@ public function download_16nov(StudentAdditionalLetter $StudentAdditionalLetter)
         'confirmation_letter' => 'CONFIRMATION LETTER',
         'student_responsibility' => 'STUDENT RESPONSIBILITY LETTER',
         'placed_student_responsibility' => 'PLACED STUDENT RESPONSIBILITY LETTER',
+        'additional_job_opportunity' => 'Additional Job Opportunity Letter',
     ];
 
     $sanitize = function ($value) {
@@ -1813,6 +1829,7 @@ public function download_16nov(StudentAdditionalLetter $StudentAdditionalLetter)
             'confirmation_letter' => 'Confirmation Letter',
             'student_responsibility' => 'Student Responsibility Letter',
             'placed_student_responsibility' => 'Placed Student Responsibility Letter',
+            'additional_job_opportunity' => 'Additional Job Opportunity Letter',
         ];
 
         $sanitize = function ($value) {
@@ -2120,6 +2137,7 @@ public function bulkDownload(Request $request)
         'confirmation_letter' => 'CONFIRMATION LETTER',
         'student_responsibility' => 'STUDENT RESPONSIBILITY LETTER',
         'placed_student_responsibility' => 'PLACED STUDENT RESPONSIBILITY LETTER',
+        'additional_job_opportunity' => 'Additional Job Opportunity Letter',
 
         // Intern-specific letters.
         'intern_confirmation_letter' => 'INTERN CONFIRMATION LETTER',
@@ -2318,6 +2336,7 @@ public function bulkDownload(Request $request)
             'confirmation_letter' => 'CONFIRMATION LETTER',
             'student_responsibility' => 'STUDENT RESPONSIBILITY LETTER',
             'placed_student_responsibility' => 'PLACED STUDENT RESPONSIBILITY LETTER',
+            'additional_job_opportunity' => 'Additional Job Opportunity Letter',
         ];
 
         $sanitize = function ($value) {
@@ -2386,15 +2405,15 @@ public function bulkDownload(Request $request)
 {
     return [
         'free' => 'Free Internship Letter',
-        'stipend' => 'Stipend Letter',
-        'offer' => 'Offer Letter',
-        'custom' => 'Custom Letter',
-        'mutual_consent' => 'Mutual Consent Letter',
-        'noc' => 'No Objection Certificate',
-        'training_consent' => 'Training Consent Letter',
-        'placement' => 'Placement Consent Letter',
         'internship' => 'Internship Letter',
         'internship_with_package' => 'Internship With Package Letter',
+        'stipend' => 'Stipend Internship Letter',
+        'offer' => 'Offer Letter',
+        'custom' => 'Custom Letter',
+        'noc' => 'Non-Consent Letter',
+        'mutual_consent' => 'Mutual Consent Letter',
+        'training_consent' => 'Training Consent Letter',
+        'placement' => 'Student Placement Letter',
         'strict_offer_letter' => 'Strict Offer Letter',
         'strict_consent_letter' => 'Strict Consent Letter',
         'stipend_policy' => 'Stipend Policy Letter',
@@ -2402,7 +2421,9 @@ public function bulkDownload(Request $request)
         'part_time_job_opportunity' => 'Part Time Job Opportunity Letter',
         'with_roll_number' => 'With Roll Number Letter',
         'with_roll_number_internship' => 'With Roll Number Internship Letter',
-        'confirmation_letter' => 'Confirmation Letter',
+        // 'confirmation_letter' => 'Confirmation Letter',
+        // 'intern_internship_letter' => 'Intern Internship Letter',
+        // 'intern_confirmation_letter' => 'Intern Confirmation Letter',
         'student_responsibility' => 'Student Responsibility Letter',
         'placed_student_responsibility' => 'Placed Student Responsibility Letter',
         'additional_job_opportunity' => 'Additional Job Opportunity Letter',
@@ -2416,6 +2437,8 @@ private function internLetterTypes(): array
         'intern_internship_letter' => 'Intern Internship Letter',
         'offer' => 'Offer Letter',
         'strict_offer_letter' => 'Strict Offer Letter',
+        'additional_job_opportunity' => 'Additional Job Opportunity Letter',
+        // 'part_time_job_opportunity' => 'Part Time Job Opportunity Letter',
     ];
 }
 

@@ -276,7 +276,7 @@ if (!$request->filled('fee_filter')) {
         // $query->orderBy('id', 'desc');
         $query->latest('updated_at');
     }
-
+// $query->latest('updated_at');
     $students = $query->get();
 
     // $students    = $query->latest()->get();

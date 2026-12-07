@@ -289,6 +289,7 @@
                         <th class="text-center" width="180px">College</th>
                         <th class="text-center">Contact</th>
                         <th class="text-center">Email</th>
+                        <th class="text-center">Fee Type</th>
                         
                         <th class="text-center">Technology</th>
                         
@@ -315,6 +316,7 @@
                             <td>{{ $internStudent->contact ?? '-' }}</td>
                             <td style="text-transform:none;">{{ $internStudent->email_id ?? '-' }}</td>
                             
+                            <td>{{ $internStudent->fee_type ?? '-' }}</td>
                              {{-- Technology / Course --}}
                             <td>
                                 {{ $internStudent->course_name ?: '-' }}
@@ -380,10 +382,128 @@
                 Download Strict Offer Letter
             </button>
 
+            <button type="button" class="btn btn-primary letter-download-btn"
+                    data-letter-type="additional_job_opportunity">
+                Download Additional Job Opportunity Letter
+            </button>
+
+            <!-- <button type="button" class="btn btn-primary letter-download-btn"
+                    data-letter-type="part_time_job_opportunity">
+                Download Part Time Job Opportunity Letter
+            </button> -->
+
+            <button type="button"
+                    class="btn btn-primary"
+                    id="editSelectedInterns">
+                <i class="fas fa-edit"></i> Bulk Edit Selected
+            </button>
+
         </div>
     </div>
 </div>
+{{-- Bulk Edit Intern Students Modal --}}
+<div class="modal fade" id="bulkEditInternsModal" tabindex="-1"
+     aria-labelledby="bulkEditInternsModalLabel" aria-hidden="true">
 
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <form action="{{ route('intern-students.bulkUpdate') }}"
+                  method="POST"
+                  id="bulkEditInternsForm">
+
+                @csrf
+
+                <input type="hidden" name="ids" id="bulkEditInternIds">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bulkEditInternsModalLabel">
+                        Bulk Edit Intern Students
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="alert alert-info">
+                        Leave a field unchanged if you do not want to update it
+                        for the selected students.
+                    </div>
+
+                    <div class="row">
+
+                        {{-- Fee Type --}}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Fee Type</label>
+
+                            <select name="fee_type" class="form-select">
+                                <option value="">-- Keep Existing --</option>
+                                <option value="fee">Fee</option>
+                                <option value="free">Free</option>
+                            </select>
+                        </div>
+
+                        {{-- College --}}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">College</label>
+
+                            <select name="college_name" class="form-select">
+                                <option value="">-- Keep Existing --</option>
+
+                                @foreach($colleges_popup as $college)
+                                    <option value="{{ $college->id }}">
+                                        {{ $college->FullName }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Technology --}}
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Technology</label>
+
+                            <select name="technology[]"
+                                    class="form-select"
+                                    id="bulkEditInternTechnology"
+                                    multiple>
+
+                                @foreach($technologies_popup as $technology)
+                                    <option value="{{ $technology->id }}">
+                                        {{ $technology->course_name }}
+                                    </option>
+                                @endforeach
+
+                            </select>
+
+                            <small class="text-muted">
+                                Leave empty to keep existing technology.
+                            </small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="submit" class="btn btn-primary">
+                        Update Selected
+                    </button>
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
 <script>
 $(document).ready(function () {
     // Selection persists while moving between DataTables pages.
@@ -546,7 +666,9 @@ $(document).ready(function () {
             confirmation_letter: 'Confirmation Letter',
             internship_confirmation_letter: 'Internship Confirmation Letter',
             offer: 'Offer Letter',
-            strict_offer_letter: 'Strict Offer Letter'
+            strict_offer_letter: 'Strict Offer Letter',
+            additional_job_opportunity: 'Additional Job Opportunity Letter',
+            part_time_job_opportunity: 'Part Time Job Opportunity Letter'
         };
         const button = this;
         const submitLetterForm = function () {
@@ -619,6 +741,55 @@ $(document).ready(function () {
 
     updateRowNumbers();
     updateCurrentPageCheckboxes();
+
+    // ==========================================
+// BULK EDIT INTERN STUDENTS
+// ==========================================
+
+$('#editSelectedInterns').on('click', function () {
+
+    let ids = Array.from(selectedInternIds);
+
+    if (ids.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'No Intern Selected',
+            text: 'Please select at least 1 intern student.',
+            confirmButtonColor: '#6b51df'
+        });
+
+        return;
+    }
+
+    // Store selected IDs in hidden input
+    $('#bulkEditInternIds').val(JSON.stringify(ids));
+
+    // Open modal
+    $('#bulkEditInternsModal').modal('show');
+});
+
+
+// Initialize Select2 inside Bulk Edit Modal
+$('#bulkEditInternsModal').on('shown.bs.modal', function () {
+
+    $('#bulkEditInternTechnology').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: 'Select Technology',
+        dropdownParent: $('#bulkEditInternsModal')
+    });
+
+});
+
+
+// Destroy Select2 when modal closes
+$('#bulkEditInternsModal').on('hidden.bs.modal', function () {
+
+    if ($('#bulkEditInternTechnology').hasClass('select2-hidden-accessible')) {
+        $('#bulkEditInternTechnology').select2('destroy');
+    }
+
+});
 });
 </script>
 @endsection

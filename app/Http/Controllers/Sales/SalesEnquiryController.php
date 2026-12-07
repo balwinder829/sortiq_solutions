@@ -151,9 +151,9 @@ public function index(Request $request)
             abort(403, 'Unauthorized request');
         }
 
-        return redirect()
-            ->route('sales.enquiries.index')
-            ->with('error', 'This enquiry has been closed.');
+        // return redirect()
+        //     ->route('sales.enquiries.index')
+        //     ->with('error', 'This enquiry has been closed.');
 
         $enquiry->load(['followups.user', 'activities.user']);
 
@@ -274,9 +274,9 @@ public function register(Request $request, Enquiry $enquiry)
             return back()->with('error', 'This lead is already registered and locked.');
         }
 
-        return redirect()
-            ->route('sales.enquiries.index')
-            ->with('error', 'This enquiry has been closed.');
+        // return redirect()
+        //     ->route('sales.enquiries.index')
+        //     ->with('error', 'This enquiry has been closed.');
 
         $request->validate([
             'status' => 'required|in:new,followup,registered,closed',

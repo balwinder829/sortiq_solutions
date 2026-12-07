@@ -98,4 +98,9 @@ class InternStudent extends Model
 
     return ucwords($name);
 }
+
+public function sessionData()
+{
+    return $this->belongsTo(StudentSession::class, 'session', 'id');
+}
 }

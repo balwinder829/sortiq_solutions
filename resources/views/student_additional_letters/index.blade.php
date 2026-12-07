@@ -69,35 +69,12 @@
 
                         <option value="">All Letter Types</option>
 
-                        @if($letterFor === 'student')
-
-                            <option value="free" {{ request('internship_type') === 'free' ? 'selected' : '' }}>Free Internship Letter</option>
-                            <option value="internship" {{ request('internship_type') === 'internship' ? 'selected' : '' }}>Internship Letter</option>
-                            <option value="internship_with_package" {{ request('internship_type') === 'internship_with_package' ? 'selected' : '' }}>Internship With Package Letter</option>
-                            <option value="stipend" {{ request('internship_type') === 'stipend' ? 'selected' : '' }}>Stipend Internship Letter</option>
-                            <option value="offer" {{ request('internship_type') === 'offer' ? 'selected' : '' }}>Offer Letter</option>
-                            <option value="custom" {{ request('internship_type') === 'custom' ? 'selected' : '' }}>Custom Type Letter</option>
-                            <option value="noc" {{ request('internship_type') === 'noc' ? 'selected' : '' }}>Non-Consent Letter</option>
-                            <option value="mutual_consent" {{ request('internship_type') === 'mutual_consent' ? 'selected' : '' }}>Mutual Consent Letter</option>
-                            <option value="training_consent" {{ request('internship_type') === 'training_consent' ? 'selected' : '' }}>Training Consent Letter</option>
-                            <option value="placement" {{ request('internship_type') === 'placement' ? 'selected' : '' }}>Student Placement Letter</option>
-                            <option value="strict_offer_letter" {{ request('internship_type') === 'strict_offer_letter' ? 'selected' : '' }}>Strict Offer Letter</option>
-                            <option value="strict_consent_letter" {{ request('internship_type') === 'strict_consent_letter' ? 'selected' : '' }}>Strict Consent Letter</option>
-                            <option value="stipend_policy" {{ request('internship_type') === 'stipend_policy' ? 'selected' : '' }}>Stipend Policy Letter</option>
-                            <option value="internship_consent" {{ request('internship_type') === 'internship_consent' ? 'selected' : '' }}>Internship Consent Letter</option>
-                            <option value="part_time_job_opportunity" {{ request('internship_type') === 'part_time_job_opportunity' ? 'selected' : '' }}>Part Time Job Opportunity Letter</option>
-                            <option value="student_responsibility" {{ request('internship_type') === 'student_responsibility' ? 'selected' : '' }}>Student Responsibility Letter</option>
-                            <option value="placed_student_responsibility" {{ request('internship_type') === 'placed_student_responsibility' ? 'selected' : '' }}>Placed Student Responsibility Letter</option>
-                            <option value="additional_job_opportunity" {{ request('internship_type') === 'additional_job_opportunity' ? 'selected' : '' }}>Additional Job Opportunity Letter</option>
-
-                        @else
-
-                            <option value="intern_confirmation_letter" {{ request('internship_type') === 'intern_confirmation_letter' ? 'selected' : '' }}>Intern Confirmation Letter</option>
-                            <option value="intern_internship_letter" {{ request('internship_type') === 'intern_internship_letter' ? 'selected' : '' }}>Intern Internship Letter</option>
-                            <option value="offer" {{ request('internship_type') === 'offer' ? 'selected' : '' }}>Offer Letter</option>
-                            <option value="strict_offer_letter" {{ request('internship_type') === 'strict_offer_letter' ? 'selected' : '' }}>Strict Offer Letter</option>
-
-                        @endif
+                       @foreach($letterTypes as $value => $label)
+                            <option value="{{ $value }}"
+                                {{ request('internship_type') === $value ? 'selected' : '' }}>
+                                {{ $label }}
+                            </option>
+                        @endforeach
 
                     </select>
 
@@ -185,32 +162,6 @@
                         $person = $letterFor === 'intern'
                             ? $letter->intern
                             : $letter->student;
-
-                        $types = [
-                            'free' => 'Free Internship Letter',
-                            'stipend' => 'Stipend Internship Letter',
-                            'offer' => 'Offer Letter',
-                            'custom' => 'Custom Type Letter',
-                            'noc' => 'Non-Consent Letter',
-                            'mutual_consent' => 'Mutual Consent Letter',
-                            'training_consent' => 'Training Consent Letter',
-                            'placement' => 'Student Placement Letter',
-                            'internship' => 'Internship Letter',
-                            'internship_with_package' => 'Internship With Package Letter',
-                            'strict_offer_letter' => 'Strict Offer Letter',
-                            'strict_consent_letter' => 'Strict Consent Letter',
-                            'stipend_policy' => 'Stipend Policy Letter',
-                            'internship_consent' => 'Internship Consent Letter',
-                            'part_time_job_opportunity' => 'Part Time Job Opportunity Letter',
-                            'with_roll_number' => 'With Roll Number Letter',
-                            'with_roll_number_internship' => 'With Roll Number Internship Letter',
-                            'confirmation_letter' => 'Confirmation Letter',
-                            'intern_confirmation_letter' => 'Intern Confirmation Letter',
-                            'intern_internship_letter' => 'Intern Internship Letter',
-                            'internship_confirmation_letter' => 'Internship Confirmation Letter',
-                            'student_responsibility' => 'Student Responsibility Letter',
-                            'placed_student_responsibility' => 'Placed Student Responsibility Letter',
-                        ];
                     @endphp
 
                     <tr>
@@ -226,7 +177,7 @@
 
                         <td>
                             <span class="badge bg-success">
-                                {{ $types[$letter->internship_type] ?? ucfirst(str_replace('_', ' ', $letter->internship_type)) }}
+                                {{ $letterTypes[$letter->internship_type] ?? ucfirst(str_replace('_', ' ', $letter->internship_type)) }}
                             </span>
                         </td>
 

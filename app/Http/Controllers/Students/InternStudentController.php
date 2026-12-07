@@ -221,7 +221,7 @@ class InternStudentController extends Controller
                 $query->limit(min($limit, 5000));
             }
         }
-
+        $query->latest('updated_at');
         return $query;
     }
 
@@ -263,6 +263,9 @@ public function index(Request $request)
             ->orderBy('college_name')
             ->get();
      
+        $colleges_popup = College::query()
+            ->orderBy('college_name')
+            ->get();
 
          $technologySessionId = $request->filled('session')
     ? $request->session
@@ -285,12 +288,19 @@ $technologies = Course::query()
     ->orderBy('course_name')
     ->get(['id', 'course_name']);
 
+
+    $technologies_popup = Course::query()
+    ->orderBy('course_name')
+    ->get(['id', 'course_name']);
+
     
 
     return view('intern-students.index', compact(
         'internStudents',
         
         'colleges',
+        'colleges_popup',
+        'technologies_popup',
         'technologies'
     ));
 }
@@ -1506,6 +1516,8 @@ public function update(Request $request, InternStudent $internStudent)
                     'internship_confirmation_letter',
                     'offer',
                     'strict_offer_letter',
+                    'additional_job_opportunity',
+                    'part_time_job_opportunity',
                 ]),
             ],
             'ids' => ['required', 'array', 'min:1', 'max:200'],
@@ -1813,6 +1825,8 @@ public function update(Request $request, InternStudent $internStudent)
         $view = match ($letterType) {
             'offer' => 'student_additional_letters.intern_offer_letter_fixed_pdf_dynamic',
             'strict_offer_letter' => 'student_additional_letters.strict_offer_letter_pdf',
+            'additional_job_opportunity' => 'student_additional_letters.additional_job_letter_pdf',
+            'part_time_job_opportunity' => 'student_additional_letters.part_time_job_opportunity_letter_pdf',
             default => abort(422, 'Invalid letter type.'),
         };
 
@@ -1868,4 +1882,127 @@ public function update(Request $request, InternStudent $internStudent)
 
         return $mpdf->Output('', 'S');
     }
+
+    public function bulkUpdate(Request $request)
+{
+    // Selected IDs are received as JSON from the existing selection JS.
+    $ids = $request->input('ids');
+
+    if (is_string($ids)) {
+        $ids = json_decode($ids, true);
+    }
+
+    if (empty($ids) || !is_array($ids)) {
+        return back()->with('error', 'Please select at least one intern student.');
+    }
+
+    // Validate selected IDs.
+    $validated = validator(
+        ['ids' => $ids],
+        [
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
+            'ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('intern_students', 'id'),
+            ],
+        ]
+    )->validate();
+
+    $data = [];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Fee Type
+    |--------------------------------------------------------------------------
+    */
+
+    if ($request->filled('fee_type')) {
+        $request->validate([
+            'fee_type' => ['required', Rule::in(['fee', 'free'])],
+        ]);
+
+        $data['fee_type'] = $request->fee_type;
+
+        // Match existing store() and update() behavior for Free students.
+        if ($request->fee_type === 'free') {
+            $data['total_fees'] = 0;
+            $data['reg_fees'] = 0;
+            $data['paid_fees'] = 0;
+            $data['pending_fees'] = 0;
+            $data['reg_due_amount'] = 0;
+            $data['next_due_date'] = null;
+            $data['due_date'] = null;
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | College
+    |--------------------------------------------------------------------------
+    */
+
+    if ($request->filled('college_name')) {
+        $request->validate([
+            'college_name' => ['required', 'integer', 'exists:colleges,id'],
+        ]);
+
+        $data['college_name'] = $request->college_name;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Technology
+    |--------------------------------------------------------------------------
+    */
+
+    // if ($request->has('technology') && is_array($request->technology)) {
+    //     $request->validate([
+    //         'technology' => ['array'],
+    //         'technology.*' => ['required', 'integer', 'distinct', 'exists:courses,id'],
+    //     ]);
+
+    //     // Keep the existing comma-separated storage format.
+    //     $data['technology'] = !empty($request->technology)
+    //         ? implode(',', $request->technology)
+    //         : null;
+    // }
+
+    if ($request->has('technology') && is_array($request->technology)) {
+
+    $request->validate([
+        'technology' => ['array'],
+        'technology.*' => [
+            'required',
+            'integer',
+            'distinct',
+            Rule::exists((new Course)->getTable(), 'id'),
+        ],
+    ]);
+
+    $data['technology'] = !empty($request->technology)
+        ? implode(',', $request->technology)
+        : null;
+}
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update Selected Intern Students
+    |--------------------------------------------------------------------------
+    */
+
+    if (empty($data)) {
+        return back()->with('info', 'No changes were selected.');
+    }
+
+    $count = InternStudent::whereIn('id', $validated['ids'])
+        ->where('session', session('admin_session_id'))
+        ->update($data);
+
+    return back()->with(
+        'success',
+        "{$count} intern student(s) updated successfully."
+    );
+}
 }

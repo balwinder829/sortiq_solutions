@@ -201,7 +201,7 @@ use App\Http\Controllers\Admin\AdminSeminarRegistrationController;
 use App\Http\Controllers\EmployeeWorkReportController;
 use App\Http\Controllers\Admin\AdminEmployeeWorkReportController;
 use App\Http\Controllers\Students\CompetitorStudentController;
-
+use App\Http\Controllers\Admin\AdminSalesAnalyticsController;
 
 
 Route::get('/employee-work-report', [EmployeeWorkReportController::class, 'create'])
@@ -544,6 +544,11 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth'])
     ->group(function () {
+
+        Route::get('/sales-analytics', [AdminSalesAnalyticsController::class, 'index'])
+    ->name('sales-analytics.index');
+
+
         Route::get('competitor-students-export', [
             CompetitorStudentController::class,
             'exportExcel'
@@ -1694,6 +1699,9 @@ Route::middleware(['auth'])->group(function () {
 
 
         Route::post('/students/bulk-update', [StudentController::class, 'bulkUpdate'])->name('students.bulkUpdate');
+
+        Route::post('/intern-students/bulk-update', [InternStudentController::class, 'bulkUpdate'])
+    ->name('intern-students.bulkUpdate');
 
         Route::post('/students/move-to-placement', [StudentController::class, 'moveToPlacement'])->name('students.moveToPlacement');
         

@@ -781,13 +781,14 @@ value="{{ request('registration_fee') }}">
         <button id="movedropout" class="btn btn-success">Move to Dropout</button>
         <button id="editBulkStudents" class="btn btn-primary">Edit Students</button>
         <button id="blockSelected" class="btn btn-danger">Block Numbers</button>
-        <button id="clearStudentDues" class="btn btn-warning">Clear Pending Fee</button>
+        
         <button id="moveToInternStudents" class="btn btn-success">Move to Intern Students</button>
         <button type="button" id="copyToInternStudents" class="btn btn-info">Copy to Intern Students</button>
         <button id="moveToCompetitorStudents" class="btn btn-success">Move to Competitor Students</button>
     <button type="button" id="copyToCompetitorStudents" class="btn btn-info">Copy to Competitor Students</button>
         <button type="button" id="copyOldStudentsBtn" class="btn btn-success"><i class="fas fa-copy"></i> Copy to Old Students
         </button>
+        <button id="clearStudentDues" class="btn btn-warning">Clear Pending Fee</button>
         <button type="button" id="bulkWhatsAppRecords" class="btn btn-success">
             <i class="fa-brands fa-whatsapp"></i> Send WhatsApp
         </button>

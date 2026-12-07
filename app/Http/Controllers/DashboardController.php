@@ -364,9 +364,9 @@ class DashboardController extends Controller
 
    public function changeSession(Request $request)
 {
-    if (Auth::user()->role != 1) {
+    // if (Auth::user()->role != 1) {
         // abort(403, "Unauthorized");
-    }
+    // }
 
     $request->validate([
         'session_id'      => 'required|exists:student_sessions,id',

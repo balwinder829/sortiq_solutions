@@ -593,6 +593,11 @@ body.menu-toggle .sidebar-collapse-btn{
                                Manage  Sales Data
                             </a>
                         </li>
+                        <li class="{{ request()->routeIs('admin.sales-analytics.*') ? 'mm-active' : '' }}">
+                            <a href="{{ route('admin.sales-analytics.index') }}">
+                                Sale Analytics
+                            </a>
+                        </li>
                         <li>
                             <a class="{{ isChildActive('sales_staff*') }}"
                                 href="{{ route('sales_staff.index') }}">

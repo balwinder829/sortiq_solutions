@@ -1269,7 +1269,7 @@ data-contact="{{ $student->contact }}"></td>
     <button id="markCertificateNotSent" class="btn btn-secondary">Mark Confirmaton Not Sent</button>
     <button id="editBulkStudents" class="btn btn-secondary">Edit Students</button>
     <button id="blockSelected" class="btn btn-danger">Block Numbers</button>
-    <button id="clearStudentDues" class="btn btn-warning">Clear Pending Fee</button>
+    
     <button id="moveToInternStudents" class="btn btn-success">Move to Intern Students</button>
     <button type="button" id="copyToInternStudents" class="btn btn-info">Copy to Intern Students</button>
     <button id="moveToCompetitorStudents" class="btn btn-success">Move to Competitor Students</button>
@@ -1282,7 +1282,7 @@ data-contact="{{ $student->contact }}"></td>
     <button id="markSelectedAsCR" class="btn btn-info">
         Mark as CR
     </button>
-
+    <button id="clearStudentDues" class="btn btn-warning">Clear Pending Fee</button>
     <button type="button"
         id="sendWhatsAppNotification"
         class="btn btn-success">
