@@ -215,6 +215,8 @@
 
                     <th>Status</th>
 
+                    <th>Added Date</th>
+
                     <th class="text-center" width="150">
                         Actions
                     </th>
@@ -287,6 +289,9 @@
 
                         </td>
 
+                        <td data-order="{{ $job->created_at ?   \Carbon\Carbon::parse($job->created_at)->format('Y-m-d H:i:s') : '' }}">
+                            {{ $job->created_at ? \Carbon\Carbon::parse($job->created_at)->format('d M Y') : '-' }}
+                        </td>
 
                         {{-- ACTIONS --}}
                         <td class="text-center">

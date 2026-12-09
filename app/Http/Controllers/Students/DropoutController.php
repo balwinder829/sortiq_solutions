@@ -60,7 +60,293 @@ class DropoutController extends Controller
      * Display Dropout Students
      */
      // List students
+
     public function index(Request $request)
+{
+    $query = Student::query()->withTrashed();
+
+    // Filters
+    if ($request->filled('student_name')) {
+        $query->where('student_name', 'like', '%' . $request->student_name . '%');
+    }
+
+    if ($request->filled('f_name')) {
+        $query->where('f_name', 'like', '%' . $request->f_name . '%');
+    }
+
+    if ($request->filled('sno')) {
+        $query->where('sno', $request->sno);
+    }
+
+    if ($request->filled('gender')) {
+        $query->where('gender', $request->gender);
+    }
+
+    if ($request->filled('session')) {
+        $query->where('session', $request->session);
+    }
+
+    if ($request->filled('college_name')) {
+        $query->where('college_name', $request->college_name);
+    }
+
+    if ($request->filled('email_id')) {
+        $query->where('email_id', 'like', '%' . $request->email_id . '%');
+    }
+
+    if ($request->filled('status')) {
+        $query->where('status', $request->status);
+    }
+
+    if ($request->filled('is_intern')) {
+        $query->where('is_intern', $request->is_intern);
+    }
+
+    if ($request->filled('is_online')) {
+        $query->where('is_online', $request->is_online);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | NEW: Referred By Filter
+    |--------------------------------------------------------------------------
+    */
+
+    if ($request->filled('referred_by')) {
+
+        // Direct
+        if ($request->referred_by === 'direct') {
+
+            $query->whereNull('referred_by');
+
+        } else {
+
+            // Reference / Sales Staff
+            if ($request->filled('referred_by_type')) {
+
+                $query->where('referred_by', $request->referred_by)
+                      ->where('referred_by_type', $request->referred_by_type);
+
+            } else {
+
+                // Backward compatibility
+                $query->where('referred_by', $request->referred_by);
+            }
+        }
+    }
+
+    if ($request->filled('confirmation_sent')) {
+        $query->where('confirmation_sent', $request->confirmation_sent);
+    }
+
+    if ($request->filled('registration_fee')) {
+        $query->where('reg_fees', $request->registration_fee);
+    }
+
+    if ($request->filled('technology')) {
+        $query->whereRaw(
+            "FIND_IN_SET(?, technology)",
+            [$request->technology]
+        );
+    }
+
+    if ($request->filled('start_date')) {
+        $query->whereDate('start_date', '>=', $request->start_date);
+    }
+
+    if ($request->filled('end_date')) {
+        $query->whereDate('end_date', '<=', $request->end_date);
+    }
+
+    // Filter by pending fee
+    if ($request->filled('pending_fees') && $request->pending_fees == 1) {
+        $query->where('pending_fees', '>', 0.00);
+    }
+
+    if ($request->filled('part_time_offer')) {
+        $query->where('part_time_offer', $request->part_time_offer);
+    }
+
+    if ($request->filled('placement_offer')) {
+        $query->where('placement_offer', $request->placement_offer);
+    }
+
+    if ($request->filled('pg_offer')) {
+        $query->where('pg_offer', $request->pg_offer);
+    }
+
+    if ($request->filled('fee_filter')) {
+
+        switch ($request->fee_filter) {
+
+            case 'completed':
+                $query->where('pending_fees', 0);
+                break;
+
+            case 'not_paid':
+                $query->where('paid_fees', '<', 1);
+                break;
+
+            case 'pending':
+                $query->where('pending_fees', '>', 0);
+                break;
+
+            case 'pending_high':
+                $query->orderBy('pending_fees', 'desc');
+                break;
+
+            case 'pending_low':
+                $query->orderBy('pending_fees', 'asc');
+                break;
+
+            case 'fees_high':
+                $query->orderBy('total_fees', 'desc');
+                break;
+
+            case 'fees_low':
+                $query->orderBy('total_fees', 'asc');
+                break;
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Amount Slider Filter
+    |--------------------------------------------------------------------------
+    */
+
+    if (
+        $request->filled('fee_filter') &&
+        in_array($request->fee_filter, [
+            'pending_high',
+            'pending_low',
+            'fees_high',
+            'fees_low'
+        ])
+    ) {
+
+        $minAmount = $request->amount_min;
+        $maxAmount = $request->amount_max;
+
+        $amountColumn = in_array(
+            $request->fee_filter,
+            ['pending_high', 'pending_low']
+        )
+            ? 'pending_fees'
+            : 'total_fees';
+
+        if ($minAmount !== null && $minAmount !== '') {
+            $query->where($amountColumn, '>=', $minAmount);
+        }
+
+        if ($maxAmount !== null && $maxAmount !== '') {
+            $query->where($amountColumn, '<=', $maxAmount);
+        }
+    }
+
+    if ($request->filled('next_due_date')) {
+        $query->whereDate('next_due_date', $request->next_due_date)
+              ->where('pending_fees', '>', 0);
+    }
+
+    if (auth()->user()->role == 1) {
+        $activeSessionId = session('admin_session_id');
+        $query->where('session', $activeSessionId);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dropout Students Only
+    |--------------------------------------------------------------------------
+    */
+
+    $query->where('certificate_status', 4);
+
+    if (!$request->filled('fee_filter')) {
+        $query->latest('updated_at');
+    }
+
+    if ($request->filled('limit')) {
+        $query->limit($request->limit);
+    }
+
+    $students = $query->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dropdown Data
+    |--------------------------------------------------------------------------
+    */
+
+    $sessions = StudentSession::all();
+
+    $colleges = College::orderBy('college_name')->get();
+
+    $courses = Course::orderBy('course_name')->get();
+
+    $batches = Batch::all();
+
+    $references = Reference::all();
+
+    $departments = Department::all();
+
+    $users = User::all();
+
+    $student_status = StudentStatus::all();
+
+    /*
+    |--------------------------------------------------------------------------
+    | NEW: Sales Staff
+    |--------------------------------------------------------------------------
+    */
+
+    $salesStaff = DB::table('sales_staff')
+        ->where('status', 'active')
+        ->whereNull('deleted_at')
+        ->orderBy('name')
+        ->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pending Fee
+    |--------------------------------------------------------------------------
+    */
+
+    $dismissed = session('dismiss_pending_fee');
+
+    $activeSessionNo = session('admin_session_id');
+
+    $pendingStudents = !$dismissed
+        ? Student::where('pending_fees', '>', 0)
+            ->whereDate('next_due_date', '<=', now())
+            ->where('session', $activeSessionNo)
+            ->where('certificate_status', 1)
+            ->orderBy('next_due_date', 'asc')
+            ->take(10)
+            ->get()
+        : collect();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Return View
+    |--------------------------------------------------------------------------
+    */
+
+    return view('dropout_students.index', compact(
+        'students',
+        'sessions',
+        'colleges',
+        'courses',
+        'batches',
+        'references',
+        'departments',
+        'users',
+        'student_status',
+        'pendingStudents',
+        'salesStaff'
+    ));
+}
+    public function index_7dec(Request $request)
     {   
         $query = Student::query()->withTrashed();
         

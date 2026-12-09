@@ -778,6 +778,7 @@ Copy to Session
                 <th class="text-center">Part-Time Job Offer</th>
                 <th class="text-center">Placement Offer</th>
                 <th class="text-center">PG Offer</th>
+                <th class="text-center">Confirmation Status</th>
                 <th class="text-center">Is Intern</th>
                 <th class="text-center">Study Mode</th>
                 <th class="text-center">Email Count</th>
@@ -901,7 +902,13 @@ data-contact="{{ $student->contact }}"></td>
                         {{ $student->pg_offer ? 'Yes' : 'No' }}
                     </span>
                 </td>
-
+                <td class="text-center">
+                    @if($student->confirmation_sent == 1)
+                        <span class="badge bg-success">Sent</span>
+                    @else
+                        <span class="badge bg-danger">Not Sent</span>
+                    @endif
+                </td>
                 <td class="text-center">
                     <span class="badge bg-{{ $student->is_intern ? 'success' : 'secondary' }}">
                         {{ $student->is_intern ? 'Yes' : 'No' }}
@@ -1467,8 +1474,8 @@ data-contact="{{ $student->contact }}"></td>
  
 <!--- Edit Bulk Students start------->
 
-<div class="modal fade" id="bulkEditModal" tabindex="-1">
-    <div class="modal-dialog">
+<div class="modal fade" id="bulkEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
 
         <form method="POST" action="{{ route('students.bulkUpdate') }}">
             @csrf
@@ -1545,6 +1552,42 @@ data-contact="{{ $student->contact }}"></td>
                                class="form-control">
                     </div>
 
+                    {{-- Placement Offer --}}
+                        <div class="mb-3">
+                            <label>Placement Offer</label>
+
+                            <select name="placement_offer" class="form-control">
+                                <option value="">Keep Existing</option>
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+
+                        {{-- PG Offer --}}
+                        <div class="mb-3">
+                            <label>PG Offer</label>
+
+                            <select name="pg_offer" class="form-control">
+                                <option value="">Keep Existing</option>
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+
+
+                        <input type="hidden" name="bulk_source" value="student">
+
+                        {{-- Confirmation Status --}}
+                        <div class="mb-3">
+                            <label>Confirmation Status</label>
+
+                            <select name="document_status" class="form-control">
+                                <option value="">Keep Existing</option>
+                                <option value="1">Done</option>
+                                <option value="0">Not Done</option>
+                            </select>
+                        </div>
+
                     {{-- Referred By --}}
                     <div class="mb-3">
                         <label>Referred By</label>
@@ -1595,14 +1638,16 @@ data-contact="{{ $student->contact }}"></td>
 
                 <div class="modal-footer">
 
+                    
+
+                    <button type="submit" class="btn btn-primary">
+                        Update Selected Students
+                    </button>
+
                     <button type="button"
                             class="btn btn-secondary"
                             data-bs-dismiss="modal">
                         Cancel
-                    </button>
-
-                    <button type="submit" class="btn btn-success">
-                        Update Selected Students
                     </button>
 
                 </div>

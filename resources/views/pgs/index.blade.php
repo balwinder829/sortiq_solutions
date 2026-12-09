@@ -251,6 +251,8 @@
 
                     <th>Status</th>
 
+                    <th>Added Date</th>
+
                     <th class="text-center">
                         Actions
                     </th>
@@ -320,6 +322,10 @@
 
                         </td>
 
+
+                         <td data-order="{{ $pg->created_at ?   \Carbon\Carbon::parse($pg->created_at)->format('Y-m-d H:i:s') : '' }}">
+                            {{ $pg->created_at ? \Carbon\Carbon::parse($pg->created_at)->format('d M Y') : '-' }}
+                        </td>
 
                         {{-- ACTIONS --}}
                         <td class="text-center">

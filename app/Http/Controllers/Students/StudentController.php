@@ -3183,6 +3183,47 @@ public function bulkUpdate(Request $request)
         $data['end_date'] = $request->end_date;
     }
 
+    // Placement Offer
+    if ($request->filled('placement_offer')) {
+        $request->validate([
+            'placement_offer' => 'required|in:0,1',
+        ]);
+
+        $data['placement_offer'] = $request->placement_offer;
+    }
+
+    // PG Offer
+    if ($request->filled('pg_offer')) {
+        $request->validate([
+            'pg_offer' => 'required|in:0,1',
+        ]);
+
+        $data['pg_offer'] = $request->pg_offer;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Bulk Confirmation / Certificate Status Update
+    |--------------------------------------------------------------------------
+    */
+
+    if ($request->filled('document_status')) {
+
+        $request->validate([
+            'bulk_source' => 'required|in:student,certificate',
+            'document_status' => 'required|in:0,1',
+        ]);
+
+        // Students page
+        if ($request->bulk_source === 'student') {
+            $data['confirmation_sent'] = (int) $request->document_status;
+        }
+
+        // Certificates page
+        elseif ($request->bulk_source === 'certificate') {
+            $data['certificate_sent'] = (int) $request->document_status;
+        }
+    }
     /*
     |--------------------------------------------------------------------------
     | Bulk Referred By Update

@@ -132,7 +132,8 @@ request('fee_filter'),
 request('gender'),
 request('limit'),
 request('amount_min'),
-request('amount_max')
+request('amount_max'),
+request('referred_by')
 ])->filter()->isNotEmpty();
 
 @endphp
@@ -170,7 +171,24 @@ class="badge bg-primary text-decoration-none">
 Technology : {{ $techName }} ✕
 </a>
 @endif
-@foreach(request()->except(['page','college_name','technology']) as $key => $value)
+{{-- Referred By --}}
+@if(request()->filled('referred_by'))
+@php
+    $referralId = request('referred_by');
+    $referralType = request('referred_by_type');
+    $referralLabel = $referralId === 'direct'
+        ? 'Direct'
+        : ($referralType === 'staff'
+            ? ($salesStaff->firstWhere('id', $referralId)->name ?? $referralId)
+            : ($references->firstWhere('id', $referralId)->name ?? $referralId));
+@endphp
+<a href="{{ request()->fullUrlWithQuery(['referred_by' => null, 'referred_by_type' => null]) }}"
+class="badge bg-primary text-decoration-none">
+Referred By : {{ $referralLabel }} ✕
+</a>
+@endif
+
+@foreach(request()->except(['page','college_name','technology','referred_by','referred_by_type']) as $key => $value)
 
 @if($value !== '' && $value !== null)
 @php
@@ -199,7 +217,7 @@ class="badge bg-primary text-decoration-none">
 
 @endforeach
 
-<a href="{{ route('students.index') }}"
+<a href="{{ route('dropout-students.index') }}"
 class="badge bg-danger text-decoration-none">
 Clear All ✕
 </a>
@@ -467,6 +485,56 @@ Online
 
 
 
+{{-- Referred By Filter --}}
+<div class="col-md-3">
+
+    <select name="referred_by"
+        id="filter_referred_by"
+        class="form-control filterchange">
+
+    <option value="">--Referred By--</option>
+
+    <option value="direct"
+            data-type="direct"
+            {{ request('referred_by') === 'direct' ? 'selected' : '' }}>
+        Direct
+    </option>
+
+    <optgroup label="Reference">
+        @foreach($references as $reference)
+            <option value="{{ $reference->id }}"
+                    data-type="reference"
+                    {{ request('referred_by') == $reference->id
+                       && request('referred_by_type') == 'reference'
+                       ? 'selected'
+                       : '' }}>
+                {{ $reference->name }}
+            </option>
+        @endforeach
+    </optgroup>
+
+    <optgroup label="Sales Staff">
+        @foreach($salesStaff as $staff)
+            <option value="{{ $staff->id }}"
+                    data-type="staff"
+                    {{ request('referred_by') == $staff->id
+                       && request('referred_by_type') == 'staff'
+                       ? 'selected'
+                       : '' }}>
+                {{ $staff->name }}
+            </option>
+        @endforeach
+    </optgroup>
+
+</select>
+
+<input type="hidden"
+       name="referred_by_type"
+       id="filter_referred_by_type"
+       value="{{ request('referred_by_type') }}">
+
+</div>
+
 {{-- Fee Filter --}}
 <div class="col-md-3">
 
@@ -675,6 +743,8 @@ class="btn btn-primary">Without Fee Download Excel</a> -->
                 <th class="text-center">Duration</th>
                 <th class="text-center" width="100px">Start Date</th>
                 <th class="text-center" width="100px">End Date</th>
+                <th class="text-center">Referred By</th>
+                <th class="text-center">Referral Name</th>
                 <th class="text-center">Part-Time Job Offer</th>
                 <th class="text-center">Placement Offer</th>
                 <th class="text-center">PG Offer</th>
@@ -741,6 +811,49 @@ class="btn btn-primary">Without Fee Download Excel</a> -->
                 </td>
                 <td>{{ \Carbon\Carbon::parse($student->start_date)->format('d M Y') }}</td>
                 <td>{{ \Carbon\Carbon::parse($student->end_date)->format('d M Y') }}</td>
+                {{-- Referred By --}}
+<td class="text-center">
+    @php
+        $reference = $student->referred_by_type == 'reference'
+            ? $references->firstWhere('id', $student->referred_by)
+            : null;
+
+        $referenceName = $reference->name ?? '';
+    @endphp
+
+    @if(empty($student->referred_by))
+        Direct
+
+    @elseif($student->referred_by_type == 'reference')
+        {{ $referenceName ?: '-' }}
+
+    @elseif($student->referred_by_type == 'staff')
+        Sale Team
+
+    @else
+        -
+    @endif
+</td>
+
+{{-- Referral Name / Details --}}
+<td class="text-center">
+    @if(empty($student->referred_by))
+        Direct
+
+    @elseif($student->referred_by_type == 'reference')
+        @if(strcasecmp(trim($referenceName), 'Student Reference') === 0)
+            {{ $student->student_ref_details ?? '-' }}
+        @else
+            {{ $referenceName }}
+        @endif
+
+    @elseif($student->referred_by_type == 'staff')
+        {{ optional($salesStaff->firstWhere('id', $student->referred_by))->name ?? '-' }}
+
+    @else
+        -
+    @endif
+</td>
                 <td class="text-center">
                     <span class="badge bg-{{ $student->part_time_offer ? 'success' : 'secondary' }}">
                         {{ $student->part_time_offer ? 'Yes' : 'No' }}
@@ -1172,6 +1285,9 @@ $(document).ready(function(){
     let timer;
 
     $('.filterchange').on('change', function(){
+        if ($(this).attr('id') === 'filter_referred_by') {
+            $('#filter_referred_by_type').val($(this).find('option:selected').attr('data-type') || '');
+        }
         $('#filterForm').submit();
         
     });

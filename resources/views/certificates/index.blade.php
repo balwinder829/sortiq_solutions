@@ -550,6 +550,7 @@ value="{{ request('registration_fee') }}">
                  <th class="text-center">Part-Time Job Offer</th>
                 <th class="text-center">Placement Offer</th>
                 <th class="text-center">PG Offer</th>
+                <th class="text-center">Certificate Status</th>
                  <th class="text-center">Is Intern</th>
                 <th class="text-center">Study Mode</th>
                 <th class="text-center">Email Count</th>
@@ -675,6 +676,13 @@ value="{{ request('registration_fee') }}">
                     <span class="badge bg-{{ $student->pg_offer ? 'success' : 'secondary' }}">
                         {{ $student->pg_offer ? 'Yes' : 'No' }}
                     </span>
+                </td>
+                <td class="text-center">
+                    @if($student->certificate_sent == 1)
+                        <span class="badge bg-success">Sent</span>
+                    @else
+                        <span class="badge bg-danger">Not Sent</span>
+                    @endif
                 </td>
                 <td class="text-center">
                     <span class="badge bg-{{ $student->is_intern ? 'success' : 'secondary' }}">
@@ -1014,6 +1022,41 @@ value="{{ request('registration_fee') }}">
 
                     </div>
 
+                    {{-- Placement Offer --}}
+                        <div class="mb-3">
+                            <label>Placement Offer</label>
+
+                            <select name="placement_offer" class="form-control">
+                                <option value="">Keep Existing</option>
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+
+                        {{-- PG Offer --}}
+                        <div class="mb-3">
+                            <label>PG Offer</label>
+
+                            <select name="pg_offer" class="form-control">
+                                <option value="">Keep Existing</option>
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+
+                        <input type="hidden" name="bulk_source" value="certificate">
+
+                        {{-- Certificate Status --}}
+                        <div class="mb-3">
+                            <label>Certificate Status</label>
+
+                            <select name="document_status" class="form-control">
+                                <option value="">Keep Existing</option>
+                                <option value="1">Done</option>
+                                <option value="0">Not Done</option>
+                            </select>
+                        </div>
+
                     {{-- Referred By --}}
 <div class="mb-3">
     <label class="form-label">Referred By</label>
@@ -1061,7 +1104,7 @@ value="{{ request('registration_fee') }}">
                     <button type="submit"
                             class="btn btn-primary">
 
-                        Update Selected
+                        Update Selected Students
 
                     </button>
 
