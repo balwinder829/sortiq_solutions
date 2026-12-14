@@ -37,7 +37,15 @@
 <body>
 
 <!-- <div id="main-wrapper"> -->
-@include('layouts.header')
+@if(request()->getHost() === config('analytics.domain'))
+
+    @include('layouts.analytics-header')
+
+@else
+
+    @include('layouts.header')
+
+@endif
 <!-- @include('common.logo') -->
 @include('layouts.navbar')
 

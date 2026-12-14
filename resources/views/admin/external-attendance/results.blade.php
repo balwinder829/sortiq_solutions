@@ -430,7 +430,15 @@
                                     <span class="badge bg-secondary">Not Given</span>
                                 @endif
                             </td>
-                            <td>
+                            <!-- <td>
+                                @if($st->latest_student_test_id)
+                                    {{ (int) ($st->latest_score ?? 0) }} / {{ (int) ($st->latest_max_score ?? 0) }}
+                                @else
+                                    -
+                                @endif
+                            </td> -->
+
+                            <td data-order="{{ $st->latest_student_test_id ? (int) ($st->latest_score ?? 0) : -1 }}">
                                 @if($st->latest_student_test_id)
                                     {{ (int) ($st->latest_score ?? 0) }} / {{ (int) ($st->latest_max_score ?? 0) }}
                                 @else
@@ -503,6 +511,33 @@
 <script>
 $(document).ready(function () {
 
+    // Custom marks sorting: Not Given always at the bottom
+    $.extend($.fn.dataTable.ext.type.order, {
+
+        "marks-asc": function (a, b) {
+            a = Number(a);
+            b = Number(b);
+
+            if (a === b) return 0;
+            if (a === -1) return 1;
+            if (b === -1) return -1;
+
+            return a - b;
+        },
+
+        "marks-desc": function (a, b) {
+            a = Number(a);
+            b = Number(b);
+
+            if (a === b) return 0;
+            if (a === -1) return 1;
+            if (b === -1) return -1;
+
+            return b - a;
+        }
+
+    });
+    
     $('#attendanceResultsTable').DataTable({
         processing: true,
         serverSide: false,
@@ -517,6 +552,11 @@ $(document).ready(function () {
                 targets: 0,
                 orderable: false,
                 searchable: false
+            },
+            {
+                targets: 13,
+                type: 'marks',
+                orderable: true
             }
         ]
     });

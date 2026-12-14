@@ -23,6 +23,7 @@ class AnalyticsController extends Controller
             ->where('session', $activeSessionId)
             ->groupBy('college_name')
             ->orderBy('total_students', 'DESC')
+            ->limit(15)
             ->get();
 
         // 2. College-wise Total Revenue
@@ -31,6 +32,7 @@ class AnalyticsController extends Controller
             ->where('session', $activeSessionId)
             ->groupBy('college_name')
             ->orderBy('total_revenue', 'DESC')
+            ->limit(15)
             ->get();
 
         // 3. Top College (Highest Students)

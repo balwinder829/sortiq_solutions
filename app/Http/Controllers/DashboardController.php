@@ -306,6 +306,10 @@ class DashboardController extends Controller
        
     }
 
+    public function welcome()
+    {
+        return view('dashboard-welcome');
+    }
 
     public function index_old()
     {

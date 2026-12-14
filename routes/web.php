@@ -545,8 +545,8 @@ Route::prefix('admin')
     ->middleware(['auth'])
     ->group(function () {
 
-        Route::get('/sales-analytics', [AdminSalesAnalyticsController::class, 'index'])
-    ->name('sales-analytics.index');
+    //     Route::get('/sales-analytics', [AdminSalesAnalyticsController::class, 'index'])
+    // ->name('sales-analytics.index');
 
 
         Route::get('competitor-students-export', [
@@ -577,8 +577,8 @@ Route::prefix('admin')
                 Route::post('/bulk-review', 'bulkReview')->name('bulk-review');
             });
 
-Route::get('/ads-analytics', [AdsAnalyticsController::class, 'index'])
-    ->name('ads.analytics');
+// Route::get('/ads-analytics', [AdsAnalyticsController::class, 'index'])
+//     ->name('ads.analytics');
 Route::get('/test-analytics', [TestAnalyticsController::class, 'index'])
     ->name('test.analytics');
  Route::get('/form-entries', [FormEntryController::class, 'index'])
@@ -2343,7 +2343,10 @@ Route::middleware(['auth'])->group(function () {
     )->name('upcoming-events.calendar');
 
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])
+    // Route::get('/dashboard', [DashboardController::class, 'index'])
+    // ->name('dashboard');
+
+    Route::get('/dashboard', [DashboardController::class, 'welcome'])
     ->name('dashboard');
 
     
@@ -3322,7 +3325,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/attendance/{id}/detail', [AttendanceController::class, 'monthlyDetail'])->name('attendance.employeeDetail');
 
-        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+        // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
 
         Route::get('/enquiry-otp', [EnquiryOtpController::class, 'showOtpPage'])->name('enquiry.otp.page');

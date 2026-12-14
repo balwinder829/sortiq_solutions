@@ -70,6 +70,17 @@ return [
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
+
+        'analytics' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtps',
+            'host' => env('ANALYTICS_MAIL_HOST'),
+            'port' => env('ANALYTICS_MAIL_PORT', 465),
+            'encryption' => env('ANALYTICS_MAIL_ENCRYPTION', 'ssl'),
+            'username' => env('ANALYTICS_MAIL_USERNAME'),
+            'password' => env('ANALYTICS_MAIL_PASSWORD'),
+            'timeout' => 30,
+        ],
         
 
         'ses' => [
@@ -136,6 +147,11 @@ return [
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
+    ],
+
+    'analytics_from' => [
+        'address' => env('ANALYTICS_MAIL_FROM_ADDRESS'),
+        'name' => env('ANALYTICS_MAIL_FROM_NAME', 'Private Analytics'),
     ],
 
 ];
