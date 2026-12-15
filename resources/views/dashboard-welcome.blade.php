@@ -35,37 +35,7 @@
                         Select an option from the sidebar to continue.
 
                     </p>
-                    {{-- Private Analytics Access --}}
-
-                        @if(
-                            auth('web')->check()
-                            && auth('web')->user()->role == 1
-                            && config('analytics.enabled')
-                            && in_array(
-                                (int) auth('web')->id(),
-                                config('analytics.owner_ids', []),
-                                true
-                            )
-                        )
-
-                            <div class="mt-4">
-
-                                <a href="{{ route('analytics.dashboard') }}"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   class="btn btn-primary">
-
-                                    <i class="fas fa-chart-line me-2"></i>
-
-                                    Open Analytics Dashboard
-
-                                    <i class="fas fa-external-link-alt ms-2"></i>
-
-                                </a>
-
-                            </div>
-
-                        @endif
+                    
 
                 </div>
 
