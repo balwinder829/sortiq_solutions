@@ -78,6 +78,7 @@ class NotificationController extends Controller
     {
         $n = Notification::where('id', $id)
             ->where('notifiable_id', auth()->id())
+            ->where('notifiable_type', get_class(auth()->user()))
             ->firstOrFail();
 
         $n->update(['read_at' => now()]);
@@ -182,6 +183,7 @@ class NotificationController extends Controller
     {
         $notification = Notification::where('id', $id)
             ->where('notifiable_id', auth()->id())
+            ->where('notifiable_type', get_class(auth()->user()))
             ->firstOrFail();
 
         return view('notifications.show', compact('notification'));
@@ -193,6 +195,7 @@ class NotificationController extends Controller
     {
         Notification::where('id', $id)
             ->where('notifiable_id', auth()->id())
+            ->where('notifiable_type', get_class(auth()->user()))
             ->update(['read_at' => now()]);
 
         return response()->json(['success' => true]);
@@ -226,6 +229,7 @@ class NotificationController extends Controller
     {
         Notification::where('id', $id)
             ->where('notifiable_id', Auth::id())
+            ->where('notifiable_type', get_class(Auth::user()))
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
 

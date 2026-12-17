@@ -70,6 +70,14 @@ public function index(Request $request)
     $notificationMode = $request->notification ?? null;
 
     $query = Student::query();
+    if ($request->query->has('focus_student')) {
+        $input = $request->validate(['focus_student' => ['required', 'integer', 'min:1']]);
+        $focusedStudent = Student::query()->whereIn('certificate_status', [1, 2])
+            ->where('send_to_close', 0)
+            ->findOrFail($input['focus_student']);
+        $query->whereKey($focusedStudent->getKey());
+        $activeSessionId = $focusedStudent->session;
+    }
 
     if ($notificationMode === 'bin_ready') {
         $query->where('pending_fees', 0);

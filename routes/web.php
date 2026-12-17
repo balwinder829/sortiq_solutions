@@ -202,7 +202,8 @@ use App\Http\Controllers\EmployeeWorkReportController;
 use App\Http\Controllers\Admin\AdminEmployeeWorkReportController;
 use App\Http\Controllers\Students\CompetitorStudentController;
 use App\Http\Controllers\Admin\AdminSalesAnalyticsController;
-
+require __DIR__.'/sales.php';
+require __DIR__ . '/global-search.php';
 
 Route::get('/employee-work-report', [EmployeeWorkReportController::class, 'create'])
     ->name('employee.work-report.form');
@@ -380,13 +381,13 @@ Route::prefix('students')->name('students.')->group(function () {
 
 });
 
-Route::prefix('sales')->group(function () {
+// Route::prefix('sales')->group(function () {
 
-    Route::get('/login',[SalesStaffLoginController::class,'showLoginForm'])->name('sale_staff.login');
+//     Route::get('/login',[SalesStaffLoginController::class,'showLoginForm'])->name('sale_staff.login');
 
-    Route::post('/login',[SalesStaffLoginController::class,'login'])->name('sale_staff.login.submit');
+//     Route::post('/login',[SalesStaffLoginController::class,'login'])->name('sale_staff.login.submit');
 
-});
+// });
 
 Route::prefix('employee')->group(function () {
 
@@ -2039,29 +2040,29 @@ Route::middleware(['auth'])->group(function () {
 
 });
 
-Route::prefix('sales')
-    ->middleware(['auth:sales_staff'])
-    ->group(function () {
+// Route::prefix('sales')
+//     ->middleware(['auth:sales_staff'])
+//     ->group(function () {
 
-        Route::get('/enquiries', [SalesEnquiryController::class, 'index'])
-    ->name('sales.enquiries.index');
+//         Route::get('/enquiries', [SalesEnquiryController::class, 'index'])
+//     ->name('sales.enquiries.index');
 
-    Route::post('/enquiries/{enquiry}/register',
-            [SalesEnquiryController::class, 'register']
-        )->name('sales.enquiries.register');
+//     Route::post('/enquiries/{enquiry}/register',
+//             [SalesEnquiryController::class, 'register']
+//         )->name('sales.enquiries.register');
 
 
-Route::get('/enquiries/{enquiry}', [SalesEnquiryController::class, 'show'])
-    ->name('sales.enquiries.show');
+// Route::get('/enquiries/{enquiry}', [SalesEnquiryController::class, 'show'])
+//     ->name('sales.enquiries.show');
 
-Route::post('/enquiries/{enquiry}/followup', 
-    [SalesEnquiryController::class, 'storeFollowup'])
-    ->name('sales.enquiries.followup.store');
+// Route::post('/enquiries/{enquiry}/followup', 
+//     [SalesEnquiryController::class, 'storeFollowup'])
+//     ->name('sales.enquiries.followup.store');
 
-    Route::get('/dashboard', [SalesDashboardController::class, 'index'])
-    ->name('sales.dashboard');
+//     Route::get('/dashboard', [SalesDashboardController::class, 'index'])
+//     ->name('sales.dashboard');
 
-});
+// });
 
 
 Route::get('/enquiry-otp', [EnquiryOtpController::class, 'showOtpPage'])

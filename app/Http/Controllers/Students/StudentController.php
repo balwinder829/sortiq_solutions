@@ -94,6 +94,13 @@ class StudentController extends Controller
         $notificationMode = $request->notification ?? null;
         $activeSessionId = session('admin_session_id');
         $query = Student::query();
+        if ($request->query->has('focus_student')) {
+            $input = $request->validate(['focus_student' => ['required', 'integer', 'min:1']]);
+            $focusedStudent = Student::query()->where('certificate_status', 0)
+                ->findOrFail($input['focus_student']);
+            $query->whereKey($focusedStudent->getKey());
+            $activeSessionId = $focusedStudent->session;
+        }
         if ($notificationMode === 'registered_today') {
             $query->whereDate('created_at', today());
         }else{

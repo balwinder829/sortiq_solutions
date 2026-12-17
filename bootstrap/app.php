@@ -52,6 +52,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('analytics.login');
             }
 
+            // Sales CRM login
+            if ($request->is('sales', 'sales/*')) {
+                return route('sale_staff.login');
+            }
+
             return route('login');
 
         });

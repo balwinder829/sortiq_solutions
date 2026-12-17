@@ -36,7 +36,15 @@
 
                 </li>
                 {{-- Analytics --}}
-                 
+                {{-- Global Search --}}
+                @canany(['students.view', 'employees.view'])
+                    <li class="{{ request()->routeIs('admin.global-search.*') ? 'mm-active' : '' }}">
+                        <a href="{{ route('admin.global-search.index') }}">
+                            <i class="fas fa-search"></i>
+                            <span class="nav-text">Global Search</span>
+                        </a>
+                    </li>
+                @endcanany
 
                 {{-- Sessions --}}
                 <li class="{{ isParent(['sessions*']) }}">

@@ -161,14 +161,15 @@
                             </td>
 
                             {{-- Last Activity --}}
-                            <td>
-                                @if(isset($lastAttempts[$link->college_id]))
-                                    {{ \Carbon\Carbon::parse(
-                                        $lastAttempts[$link->college_id]
-                                    )->format('d M Y') }}
-                                @else
-                                    -
-                                @endif
+                            {{-- Last Activity --}}
+                            @php
+                                $lastActivity = isset($lastAttempts[$link->college_id])
+                                    ? \Carbon\Carbon::parse($lastAttempts[$link->college_id])
+                                    : null;
+                            @endphp
+
+                            <td data-order="{{ $lastActivity ? $lastActivity->timestamp : -1 }}">
+                                {{ $lastActivity ? $lastActivity->format('d M Y') : '-' }}
                             </td>
 
                             {{-- ROW-WISE TIMING --}}
